@@ -1,0 +1,114 @@
+/* Shared HUD widgets: stat chips, meters, and the banner used for wave/boss
+   callouts. Modes build their own arrangement out of these. */
+(function (NG) {
+  'use strict';
+
+  var U = NG.util;
+  var H = (NG.hud = {});
+
+  H.chip = function (label, value, cls) {
+    var wrap = U.el('div', 'chip' + (cls ? ' ' + cls : ''));
+    var l = U.el('span', 'chip-label', label);
+    var v = U.el('span', 'chip-value', value);
+    wrap.appendChild(l);
+    wrap.appendChild(v);
+    wrap.setValue = function (next, flash) {
+      v.textContent = next;
+      if (flash) {
+        wrap.classList.remove('is-flash');
+        void wrap.offsetWidth; // restart the animation
+        wrap.classList.add('is-flash');
+      }
+    };
+    wrap.setTone = function (tone) {
+      wrap.classList.remove('tone-good', 'tone-warn', 'tone-bad');
+      if (tone) wrap.classList.add('tone-' + tone);
+    };
+    return wrap;
+  };
+
+  H.meter = function (label, cls) {
+    var wrap = U.el('div', 'meter' + (cls ? ' ' + cls : ''));
+    var head = U.el('div', 'meter-head');
+    var name = U.el('span', 'meter-label', label);
+    var val = U.el('span', 'meter-value', '');
+    head.appendChild(name);
+    head.appendChild(val);
+    var track = U.el('div', 'meter-track');
+    var fill = U.el('div', 'meter-fill');
+    track.appendChild(fill);
+    wrap.appendChild(head);
+    wrap.appendChild(track);
+    wrap.set = function (frac, text, tone) {
+      fill.style.width = U.clamp(frac, 0, 1) * 100 + '%';
+      val.textContent = text == null ? '' : text;
+      wrap.classList.remove('tone-good', 'tone-warn', 'tone-bad', 'is-full');
+      if (tone) wrap.classList.add('tone-' + tone);
+      if (frac >= 1) wrap.classList.add('is-full');
+    };
+    wrap.setLabel = function (text) {
+      name.textContent = text;
+    };
+    wrap.set(0, '');
+    return wrap;
+  };
+
+  H.lives = function (count) {
+    var wrap = U.el('div', 'lives');
+    wrap.setCount = function (n, max) {
+      U.clear(wrap);
+      for (var i = 0; i < (max || 3); i++) {
+        var pip = U.el('span', 'life' + (i < n ? '' : ' is-lost'));
+        pip.textContent = i < n ? '♥' : '♡';
+        wrap.appendChild(pip);
+      }
+    };
+    wrap.setCount(count, count);
+    return wrap;
+  };
+
+  /* Big transient callout over the stage: "WAVE 3", "CODE NEURO". */
+  H.banner = function (host) {
+    var node = U.el('div', 'banner');
+    node.hidden = true;
+    host.appendChild(node);
+    var timer = null;
+    return {
+      node: node,
+      show: function (text, sub, cls, ms) {
+        U.clear(node);
+        node.className = 'banner' + (cls ? ' ' + cls : '');
+        node.appendChild(U.el('div', 'banner-main', text));
+        if (sub) node.appendChild(U.el('div', 'banner-sub', sub));
+        node.hidden = false;
+        node.classList.remove('is-in');
+        void node.offsetWidth;
+        node.classList.add('is-in');
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          node.hidden = true;
+        }, ms || 1400);
+      },
+      destroy: function () {
+        if (timer) clearTimeout(timer);
+        if (node.parentNode) node.parentNode.removeChild(node);
+      }
+    };
+  };
+
+  /* Countdown ribbon shown while a revealed answer is on screen. */
+  H.readBar = function () {
+    var wrap = U.el('div', 'readbar');
+    var fill = U.el('div', 'readbar-fill');
+    var hint = U.el('div', 'readbar-hint', 'SPACE to continue');
+    wrap.appendChild(fill);
+    wrap.appendChild(hint);
+    wrap.set = function (frac) {
+      fill.style.width = U.clamp(1 - frac, 0, 1) * 100 + '%';
+    };
+    wrap.setHint = function (text) {
+      hint.textContent = text;
+    };
+    return wrap;
+  };
+})(window.NG || (window.NG = {}));

@@ -1,0 +1,379 @@
+/* Headless smoke test: opens the game from file://, plays every mode, and
+   fails on any console error, page error, or broken flow.
+   Run: node tools/smoke.mjs [--shots]  */
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { mkdirSync, existsSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+
+/* Playwright may only be installed globally (it is in CI images), and ESM
+   import does not consult NODE_PATH - so resolve it by hand. */
+const require = createRequire(import.meta.url);
+function loadPlaywright() {
+  const roots = [];
+  if (process.env.NODE_PATH) roots.push(...process.env.NODE_PATH.split(':'));
+  try {
+    roots.push(execSync('npm root -g', { encoding: 'utf8' }).trim());
+  } catch {
+    /* npm not on PATH: fall through to the local resolution attempt */
+  }
+  for (const root of roots) {
+    try {
+      return require(join(root, 'playwright'));
+    } catch {
+      /* try the next root */
+    }
+  }
+  return require('playwright');
+}
+const { chromium } = loadPlaywright();
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = dirname(here);
+const target = process.env.NG_TARGET
+  ? pathToFileURL(join(root, process.env.NG_TARGET)).href
+  : pathToFileURL(join(root, 'index.html')).href;
+const wantShots = process.argv.includes('--shots');
+const shotDir = join(root, 'docs', 'shots');
+if (wantShots && !existsSync(shotDir)) mkdirSync(shotDir, { recursive: true });
+
+const problems = [];
+const notes = [];
+let shotN = 0;
+
+function log(msg) {
+  notes.push(msg);
+  console.log('  ' + msg);
+}
+
+async function shot(page, name) {
+  if (!wantShots) return;
+  shotN++;
+  await page.screenshot({
+    path: join(shotDir, `${String(shotN).padStart(2, '0')}-${name}.png`)
+  });
+}
+
+const browser = await chromium.launch({
+  executablePath: process.env.PW_CHROMIUM || undefined
+});
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+
+page.on('console', (msg) => {
+  if (msg.type() === 'error') problems.push('console.error: ' + msg.text());
+  if (msg.type() === 'warning' && /deprecat/i.test(msg.text())) {
+    problems.push('console.warn: ' + msg.text());
+  }
+});
+page.on('pageerror', (err) => problems.push('pageerror: ' + err.message));
+page.on('requestfailed', (req) => {
+  problems.push('requestfailed: ' + req.url() + ' ' + (req.failure()?.errorText || ''));
+});
+
+console.log('target: ' + target);
+await page.goto(target, { waitUntil: 'load' });
+await page.waitForTimeout(600);
+
+// ---- boot -----------------------------------------------------------
+const booted = await page.evaluate(() => ({
+  hasData: !!window.NG_DATA,
+  items: window.NG && window.NG.deck ? window.NG.deck.all().length : 0,
+  days: window.NG_DATA ? window.NG_DATA.days.length : 0,
+  bosses: window.NG_DATA ? window.NG_DATA.bosses.length : 0,
+  mappable: window.NG && window.NG.deck ? window.NG.deck.mappable().length : 0,
+  fail: !!document.querySelector('.bootfail')
+}));
+if (booted.fail) problems.push('boot failed: .bootfail rendered');
+if (!booted.hasData) problems.push('NG_DATA missing');
+if (booted.items < 1000) problems.push('too few items: ' + booted.items);
+if (booted.days !== 36) problems.push('expected 36 days, got ' + booted.days);
+log(
+  `booted: ${booted.items} items, ${booted.days} days, ${booted.bosses} bosses, ${booted.mappable} mappable`
+);
+await shot(page, 'ward');
+
+// ---- ward -----------------------------------------------------------
+const heroTitle = await page.textContent('.hero-title');
+if (!heroTitle || heroTitle.length < 5) problems.push('hero title empty');
+log('ward hero: ' + heroTitle);
+
+// ---- navigation -----------------------------------------------------
+for (const [label, sel] of [
+  ['36 Days', '.daygrid .daycell'],
+  ['Emergencies', '.bossgrid .bosscard'],
+  ['Progress', '.statgrid .statbox']
+]) {
+  await page.click(`.navbtn:text-is("${label}")`);
+  await page.waitForTimeout(260);
+  const n = await page.locator(sel).count();
+  if (!n) problems.push(`nav "${label}" rendered nothing (${sel})`);
+  log(`nav ${label}: ${n} elements`);
+  await shot(page, label.toLowerCase().replace(/\s+/g, '-'));
+}
+
+// day detail
+await page.click('.navbtn:text-is("36 Days")');
+await page.waitForTimeout(200);
+await page.locator('.daycell').nth(13).click();
+await page.waitForTimeout(260);
+const dayTitle = await page.textContent('.dayhead-title');
+log('day detail: ' + dayTitle);
+if (!dayTitle) problems.push('day detail title missing');
+await shot(page, 'day');
+
+// ---- helper: answer whatever question panel is showing ---------------
+/* Answer the live question panel. Returns false when there is nothing
+   answerable on screen (no panel, or the answer is already revealed). */
+async function answerPanel(page, { correct = true } = {}) {
+  const idx = await page.evaluate((wantCorrect) => {
+    const panelRoot = document.querySelector('.qpanel');
+    if (!panelRoot) return -1;
+    const opts = Array.from(panelRoot.querySelectorAll('.qopt'));
+    if (!opts.length || opts.some((o) => o.disabled)) return -1; // already revealed
+    const texts = opts.map((o) => o.querySelector('.qopt-text').textContent);
+    const key = window.__ngKeyText;
+    if (key == null) return wantCorrect ? 0 : opts.length - 1;
+    const found = texts.indexOf(key);
+    if (wantCorrect) return found >= 0 ? found : 0;
+    const wrong = texts.findIndex((_t, i) => i !== found);
+    return wrong >= 0 ? wrong : 0;
+  }, correct);
+  if (idx < 0) return false;
+  const btn = page.locator('.qopt').nth(idx);
+  if (!(await btn.count())) return false;
+  await btn.click({ timeout: 4000 }).catch(() => {});
+  return true;
+}
+
+// Expose the current key (and the current localisation target) so the test can
+// answer correctly or wrongly on purpose.
+await page.addInitScript(() => {
+  const hook = () => {
+    if (!window.NG || !window.NG.QuizPanel || window.NG.__hooked) return;
+    const proto = window.NG.QuizPanel.prototype;
+    const origShow = proto.show;
+    proto.show = function (prepared, onAnswer) {
+      window.__ngKeyText = prepared.options[prepared.correct];
+      window.__ngCurrent = prepared.correct;
+      return origShow.call(this, prepared, onAnswer);
+    };
+    if (window.NG.deck && window.NG.deck.prepare) {
+      const origPrepare = window.NG.deck.prepare;
+      window.NG.deck.prepare = function (item, rand) {
+        const prepared = origPrepare.call(this, item, rand);
+        if (prepared && prepared.node) window.__ngLesionTarget = prepared.node;
+        return prepared;
+      };
+    }
+    window.NG.__hooked = true;
+  };
+  const iv = setInterval(() => {
+    hook();
+    if (window.NG && window.NG.__hooked) clearInterval(iv);
+  }, 20);
+});
+await page.reload({ waitUntil: 'load' });
+await page.waitForTimeout(500);
+
+// ---- TRIAGE RUSH ----------------------------------------------------
+await page.click('.modecard-triage');
+await page.waitForTimeout(1400);
+if (!(await page.locator('.mode-triage').count())) problems.push('triage did not start');
+let triageAnswered = 0;
+for (let i = 0; i < 12; i++) {
+  await page.waitForTimeout(700);
+  const ok = await answerPanel(page, { correct: i % 4 !== 3 });
+  if (ok) triageAnswered++;
+  await page.keyboard.press('Space'); // skip the reading window
+  await page.waitForTimeout(180);
+  if (await page.locator('.page-results').count()) break;
+}
+log(`triage: answered ${triageAnswered}`);
+if (triageAnswered < 6) problems.push('triage answered too few: ' + triageAnswered);
+await shot(page, 'triage');
+const triageState = await page.evaluate(() => ({
+  score: (document.querySelector('.chip .chip-value') || {}).textContent,
+  hasCanvas: !!document.querySelector('.stage-canvas'),
+  canvasPainted: (() => {
+    const c = document.querySelector('.stage-canvas');
+    if (!c) return false;
+    const ctx = c.getContext('2d');
+    const d = ctx.getImageData(0, 0, Math.min(c.width, 300), Math.min(c.height, 300)).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
+    return false;
+  })()
+}));
+log('triage canvas painted: ' + triageState.canvasPainted + ', score chip: ' + triageState.score);
+if (!triageState.canvasPainted) problems.push('triage canvas is blank');
+
+// quit out
+await page.click('.btn-quit');
+await page.waitForTimeout(500);
+if (!(await page.locator('.page-results').count())) problems.push('triage did not reach results');
+log('triage results reached');
+await shot(page, 'results');
+
+// ---- LESION LOCK ----------------------------------------------------
+await page.click('.brand');
+await page.waitForTimeout(300);
+await page.click('.modecard-lesion');
+await page.waitForTimeout(1500);
+if (!(await page.locator('.mode-lesion').count())) problems.push('lesion did not start');
+
+const nodeInfo = await page.evaluate(() => ({
+  nodes: window.NG.neuraxis.NODES.length,
+  prompt: (document.querySelector('.lesion-text') || {}).textContent
+}));
+log(`lesion: ${nodeInfo.nodes} nodes, prompt "${String(nodeInfo.prompt).slice(0, 60)}"`);
+if (!nodeInfo.prompt || nodeInfo.prompt === 'Locating...') {
+  problems.push('lesion prompt never populated');
+}
+
+// Click the correct node a few times using the live layout.
+let lesionLocks = 0;
+for (let i = 0; i < 6; i++) {
+  const point = await page.evaluate(() => {
+    const canvas = document.querySelector('.stage-canvas');
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    // The mode keeps its layout private; recompute it the same way.
+    const stage = { w: rect.width, h: rect.height };
+    const L = window.NG.neuraxis.layout(stage);
+    const target = window.__ngLesionTarget;
+    const node = window.NG.neuraxis.byId(target) || window.NG.neuraxis.NODES[0];
+    return { x: rect.left + L.x(node.x), y: rect.top + L.y(node.y), node: node.id };
+  });
+  if (!point) break;
+  await page.mouse.click(point.x, point.y);
+  lesionLocks++;
+  await page.waitForTimeout(420);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(320);
+  if (await page.locator('.page-results').count()) break;
+}
+log('lesion: clicked ' + lesionLocks + ' times');
+const lesionPainted = await page.evaluate(() => {
+  const c = document.querySelector('.stage-canvas');
+  if (!c) return false;
+  const ctx = c.getContext('2d');
+  const d = ctx.getImageData(0, 0, Math.min(c.width, 400), Math.min(c.height, 400)).data;
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
+  return false;
+});
+if (!lesionPainted) problems.push('neuraxis canvas is blank');
+log('lesion canvas painted: ' + lesionPainted);
+await shot(page, 'lesion');
+if (await page.locator('.btn-quit').count()) {
+  await page.click('.btn-quit');
+  await page.waitForTimeout(400);
+}
+
+// ---- BOSS -----------------------------------------------------------
+await page.click('.brand');
+await page.waitForTimeout(300);
+await page.click('.navbtn:text-is("Emergencies")');
+await page.waitForTimeout(300);
+await page.locator('.bosscard').first().click();
+await page.waitForTimeout(3000);
+if (!(await page.locator('.mode-boss').count())) problems.push('boss did not start');
+let bossAnswered = 0;
+for (let i = 0; i < 8; i++) {
+  await page.waitForTimeout(500);
+  const ok = await answerPanel(page, { correct: true });
+  if (ok) bossAnswered++;
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(260);
+  if (await page.locator('.page-results').count()) break;
+}
+log('boss: answered ' + bossAnswered);
+if (bossAnswered < 4) problems.push('boss answered too few: ' + bossAnswered);
+await shot(page, 'boss');
+if (await page.locator('.btn-quit').count()) {
+  await page.click('.btn-quit');
+  await page.waitForTimeout(600);
+}
+
+// ---- ROUNDS ---------------------------------------------------------
+await page.click('.brand');
+await page.waitForTimeout(300);
+await page.click('.modecard-rounds');
+await page.waitForTimeout(900);
+if (!(await page.locator('.mode-rounds').count())) problems.push('rounds did not start');
+let roundsAnswered = 0;
+for (let i = 0; i < 10; i++) {
+  const ok = await answerPanel(page, { correct: i % 3 !== 2 });
+  if (ok) roundsAnswered++;
+  await page.waitForTimeout(220);
+  const next = page.locator('.rounds-footer .btn-primary');
+  if (await next.count()) {
+    const hidden = await next.isHidden();
+    if (!hidden) await next.click();
+  }
+  await page.waitForTimeout(240);
+  if (await page.locator('.page-results').count()) break;
+}
+log('rounds: answered ' + roundsAnswered);
+if (roundsAnswered < 5) problems.push('rounds answered too few: ' + roundsAnswered);
+await shot(page, 'rounds');
+
+// ---- persistence ----------------------------------------------------
+const persisted = await page.evaluate(() => {
+  const p = window.NG.store.get();
+  return {
+    cards: Object.keys(p.cards).length,
+    answered: p.stats.answered,
+    xp: p.xp,
+    runs: p.runs.length,
+    raw: !!window.localStorage.getItem('neurogame.profile.v1')
+  };
+});
+log(
+  `persisted: ${persisted.cards} cards scheduled, ${persisted.answered} answered, ${persisted.xp} xp, ${persisted.runs} runs`
+);
+if (!persisted.raw) problems.push('nothing written to localStorage');
+if (persisted.cards < 10) problems.push('SRS recorded too few cards: ' + persisted.cards);
+if (persisted.xp <= 0) problems.push('no XP awarded');
+
+// survives a reload
+await page.reload({ waitUntil: 'load' });
+await page.waitForTimeout(500);
+const afterReload = await page.evaluate(() => ({
+  cards: Object.keys(window.NG.store.get().cards).length,
+  xp: window.NG.store.get().xp
+}));
+if (afterReload.cards !== persisted.cards) {
+  problems.push(`profile lost on reload: ${persisted.cards} -> ${afterReload.cards}`);
+}
+log(`after reload: ${afterReload.cards} cards, ${afterReload.xp} xp`);
+
+// ---- mobile viewport ------------------------------------------------
+const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const mobileProblems = [];
+mobile.on('pageerror', (e) => mobileProblems.push('mobile pageerror: ' + e.message));
+mobile.on('console', (m) => {
+  if (m.type() === 'error') mobileProblems.push('mobile console.error: ' + m.text());
+});
+await mobile.goto(target, { waitUntil: 'load' });
+await mobile.waitForTimeout(500);
+const overflow = await mobile.evaluate(
+  () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+);
+if (overflow > 2) problems.push('mobile horizontal overflow: ' + overflow + 'px');
+log('mobile overflow: ' + overflow + 'px');
+await mobile.click('.modecard-triage');
+await mobile.waitForTimeout(1600);
+if (!(await mobile.locator('.mode-triage').count())) problems.push('triage broken on mobile');
+if (wantShots) await mobile.screenshot({ path: join(shotDir, '90-mobile.png') });
+problems.push(...mobileProblems);
+await mobile.close();
+
+await browser.close();
+
+console.log('\n' + '='.repeat(64));
+if (problems.length) {
+  console.log(`SMOKE FAILED - ${problems.length} problem(s):`);
+  problems.forEach((p) => console.log('  ✗ ' + p));
+  process.exit(1);
+}
+console.log('SMOKE PASSED - all modes played, nothing logged an error.');

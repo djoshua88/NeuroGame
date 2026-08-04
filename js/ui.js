@@ -1,0 +1,885 @@
+/* Screens and routing: ward, map, bosses, progress, results, settings. */
+(function (NG) {
+  'use strict';
+
+  var U = NG.util;
+  var S = NG.store;
+  var UI = (NG.ui = {});
+
+  var root = null;
+  var activeMode = null;
+  var current = { name: null, params: null };
+
+  UI.mount = function (node) {
+    root = node;
+  };
+
+  UI.go = function (name, params) {
+    if (activeMode) {
+      activeMode.stop();
+      activeMode = null;
+    }
+    current = { name: name, params: params || {} };
+    var fn = SCREENS[name];
+    if (!fn) return UI.go('ward');
+    document.body.dataset.screen = name;
+    U.clear(root);
+    fn(root, current.params);
+    root.scrollTop = 0;
+  };
+
+  UI.reload = function () {
+    UI.go(current.name, current.params);
+  };
+
+  // ------------------------------------------------------------------
+  // shared pieces
+  // ------------------------------------------------------------------
+
+  function schedule() {
+    var meta = NG.data.meta || {};
+    var days = NG.data.days || [];
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    var todayDay = null;
+    var startDate = days.length ? U.parseGuideDate(days[0].date) : null;
+    if (startDate) {
+      var offset = U.daysBetween(startDate, today);
+      if (offset >= 0 && offset < days.length) todayDay = days[offset].d;
+      else if (offset < 0) todayDay = 1;
+      else todayDay = days[days.length - 1].d;
+    }
+
+    var examIn = null;
+    if (meta.examDate) {
+      var exam = new Date(meta.examDate + 'T00:00:00');
+      examIn = U.daysBetween(today, exam);
+    }
+    return { todayDay: todayDay, examIn: examIn, meta: meta };
+  }
+
+  function topBar(activeName) {
+    var bar = U.el('header', 'topbar');
+    var brand = U.el('button', 'brand');
+    brand.type = 'button';
+    brand.innerHTML = '';
+    brand.appendChild(U.el('span', 'brand-mark', 'NG'));
+    var brandText = U.el('span', 'brand-text');
+    brandText.appendChild(U.el('span', 'brand-title', 'NEUROGAME'));
+    brandText.appendChild(U.el('span', 'brand-sub', 'ABPN neurology, played'));
+    brand.appendChild(brandText);
+    brand.addEventListener('click', function () {
+      UI.go('ward');
+    });
+    bar.appendChild(brand);
+
+    var nav = U.el('nav', 'topnav');
+    [
+      ['ward', 'Ward'],
+      ['map', '36 Days'],
+      ['bosses', 'Emergencies'],
+      ['progress', 'Progress']
+    ].forEach(function (pair) {
+      var btn = U.el('button', 'navbtn' + (activeName === pair[0] ? ' is-active' : ''), pair[1]);
+      btn.type = 'button';
+      btn.addEventListener('click', function () {
+        UI.go(pair[0]);
+      });
+      nav.appendChild(btn);
+    });
+    bar.appendChild(nav);
+
+    var rank = S.rank();
+    var rankBox = U.el('button', 'rankbox');
+    rankBox.type = 'button';
+    rankBox.title = 'Profile and settings';
+    var rankText = U.el('span', 'rankbox-text');
+    rankText.appendChild(U.el('span', 'rankbox-name', rank.name));
+    rankText.appendChild(U.el('span', 'rankbox-xp', U.commas(rank.xp) + ' XP'));
+    var ring = U.el('span', 'rankbox-ring');
+    ring.style.setProperty('--p', Math.round(rank.progress * 100) + '%');
+    ring.appendChild(U.el('span', 'rankbox-ring-text', String(rank.index + 1)));
+    rankBox.appendChild(ring);
+    rankBox.appendChild(rankText);
+    rankBox.addEventListener('click', function () {
+      UI.go('settings');
+    });
+    bar.appendChild(rankBox);
+
+    return bar;
+  }
+
+  function masteryRing(value, label, sub) {
+    var box = U.el('div', 'ring');
+    var pct = Math.round(value * 100);
+    box.style.setProperty('--p', pct + '%');
+    var inner = U.el('div', 'ring-inner');
+    inner.appendChild(U.el('div', 'ring-value', pct + '%'));
+    inner.appendChild(U.el('div', 'ring-label', label));
+    box.appendChild(inner);
+    var wrap = U.el('div', 'ring-wrap');
+    wrap.appendChild(box);
+    if (sub) wrap.appendChild(U.el('div', 'ring-sub', sub));
+    return wrap;
+  }
+
+  function modeCard(cfg) {
+    var card = U.el('button', 'modecard modecard-' + cfg.key);
+    card.type = 'button';
+    var head = U.el('div', 'modecard-head');
+    head.appendChild(U.el('span', 'modecard-kicker', cfg.kicker));
+    if (cfg.badge) head.appendChild(U.el('span', 'modecard-badge', cfg.badge));
+    card.appendChild(head);
+    card.appendChild(U.el('div', 'modecard-title', cfg.title));
+    card.appendChild(U.el('div', 'modecard-body', cfg.body));
+    var foot = U.el('div', 'modecard-foot');
+    foot.appendChild(U.el('span', 'modecard-meta', cfg.meta));
+    foot.appendChild(U.el('span', 'modecard-go', 'PLAY →'));
+    card.appendChild(foot);
+    card.addEventListener('click', cfg.onClick);
+    return card;
+  }
+
+  function launch(modeKey, params) {
+    var host = U.el('div', 'modehost');
+    U.clear(root);
+    document.body.dataset.screen = 'play';
+    root.appendChild(host);
+    var opts = Object.assign({}, params || {}, {
+      onExit: function (summary) {
+        activeMode = null;
+        UI.go('results', { summary: summary, from: modeKey, params: params });
+      }
+    });
+    activeMode = NG.modes[modeKey].start(host, opts);
+  }
+  UI.launch = launch;
+
+  // ------------------------------------------------------------------
+  // WARD (home)
+  // ------------------------------------------------------------------
+
+  function screenWard(host) {
+    var items = NG.deck.all();
+    var sch = schedule();
+    var due = NG.srs.dueCount(items);
+    var mastery = NG.srs.overallMastery(items);
+    var profile = S.get();
+    var todayInfo = null;
+    for (var i = 0; i < NG.data.days.length; i++) {
+      if (NG.data.days[i].d === sch.todayDay) todayInfo = NG.data.days[i];
+    }
+
+    host.appendChild(topBar('ward'));
+
+    var page = U.el('div', 'page page-ward');
+
+    // hero
+    var hero = U.el('section', 'hero');
+    var heroMain = U.el('div', 'hero-main');
+    heroMain.appendChild(U.el('div', 'hero-kicker', 'ON CALL'));
+    heroMain.appendChild(
+      U.el('h1', 'hero-title', todayInfo ? todayInfo.title : 'Neurology and Neuroscience')
+    );
+    var heroMeta = U.el('div', 'hero-meta');
+    if (sch.todayDay) {
+      heroMeta.appendChild(U.el('span', 'pill pill-day', 'DAY ' + U.pad2(sch.todayDay) + ' of 36'));
+    }
+    if (todayInfo && todayInfo.tags && todayInfo.tags['Dimension 1']) {
+      heroMeta.appendChild(U.el('span', 'pill', 'ABPN ' + todayInfo.tags['Dimension 1']));
+    }
+    if (sch.examIn != null) {
+      heroMeta.appendChild(
+        U.el(
+          'span',
+          'pill ' + (sch.examIn <= 7 ? 'pill-hot' : ''),
+          sch.examIn > 0
+            ? sch.examIn + ' days to the exam'
+            : sch.examIn === 0
+              ? 'Exam is today'
+              : 'Exam has passed'
+        )
+      );
+    }
+    heroMain.appendChild(heroMeta);
+
+    var streakLine = U.el('div', 'hero-streak');
+    streakLine.appendChild(
+      U.el('span', 'hero-streak-num', String(profile.streak.count || 0))
+    );
+    streakLine.appendChild(
+      U.el(
+        'span',
+        'hero-streak-text',
+        (profile.streak.count === 1 ? 'day' : 'days') + ' in a row  ·  ' +
+          U.commas(profile.stats.answered) + ' questions answered  ·  ' +
+          (profile.stats.answered
+            ? Math.round((profile.stats.right / profile.stats.answered) * 100) + '% lifetime accuracy'
+            : 'no answers yet')
+      )
+    );
+    heroMain.appendChild(streakLine);
+    hero.appendChild(heroMain);
+
+    var heroSide = U.el('div', 'hero-side');
+    var cov = NG.srs.coverage(items);
+    heroSide.appendChild(
+      masteryRing(
+        mastery,
+        'GUIDE',
+        cov.studied
+          ? U.pct(cov.studiedMastery) +
+              ' recall on the ' +
+              U.commas(cov.studied) +
+              ' cards you have studied'
+          : U.commas(items.length) + ' cards generated from the guide'
+      )
+    );
+    hero.appendChild(heroSide);
+    page.appendChild(hero);
+
+    // due strip
+    var strip = U.el('div', 'duestrip');
+    var dueText =
+      due.due > 0
+        ? U.plural(due.due, 'card') + ' due for review'
+        : 'Nothing overdue';
+    strip.appendChild(U.el('span', 'duestrip-dot' + (due.due > 0 ? ' is-hot' : '')));
+    strip.appendChild(U.el('span', 'duestrip-text', dueText));
+    strip.appendChild(
+      U.el('span', 'duestrip-sub', U.plural(due.fresh, 'card') + ' never seen')
+    );
+    var roundsBtn = U.el('button', 'btn btn-primary btn-sm', 'Start rounds');
+    roundsBtn.type = 'button';
+    roundsBtn.addEventListener('click', function () {
+      launch('rounds', {});
+    });
+    strip.appendChild(roundsBtn);
+    page.appendChild(strip);
+
+    // modes
+    var grid = U.el('div', 'modegrid');
+    grid.appendChild(
+      modeCard({
+        key: 'triage',
+        kicker: 'ARCADE',
+        badge: profile.stats.bestTriage ? 'BEST ' + U.commas(profile.stats.bestTriage) : null,
+        title: 'Triage Rush',
+        body:
+          'Cases fall toward the crash line. Answer the most urgent one first. Waves get faster, combos multiply, and a full adrenaline meter buys slow motion.',
+        meta: 'Keys 1-4  ·  3 lives  ·  all 36 days',
+        onClick: function () {
+          launch('triage', {});
+        }
+      })
+    );
+    grid.appendChild(
+      modeCard({
+        key: 'lesion',
+        kicker: 'PRECISION',
+        badge: profile.stats.bestLesion ? 'BEST ' + U.commas(profile.stats.bestLesion) : null,
+        title: 'Lesion Lock',
+        body:
+          'A finding appears. Click where the lesion is on the neuraxis before the clock drains. Locking in under two seconds pays a bonus.',
+        meta: 'Mouse or touch  ·  20 cases  ·  17 sites',
+        onClick: function () {
+          launch('lesion', {});
+        }
+      })
+    );
+    grid.appendChild(
+      modeCard({
+        key: 'boss',
+        kicker: 'EMERGENCY',
+        badge:
+          Object.keys(profile.stats.bossesCleared || {}).length +
+          '/' +
+          NG.data.bosses.length +
+          ' CLEARED',
+        title: 'Code Neuro',
+        body:
+          'Eight deteriorating patients from the guide\'s emergency chapters. Vitals fall in real time while you work the management sequence.',
+        meta: '10 steps  ·  the patient can die',
+        onClick: function () {
+          UI.go('bosses');
+        }
+      })
+    );
+    grid.appendChild(
+      modeCard({
+        key: 'rounds',
+        kicker: 'RETENTION',
+        badge: due.due ? due.due + ' DUE' : null,
+        title: 'Daily Rounds',
+        body:
+          'The spaced-repetition queue, interleaved across chapters. Anything you miss comes back before the session ends. No timer, no lives.',
+        meta: 'Self-paced  ·  scheduler-driven',
+        onClick: function () {
+          launch('rounds', {});
+        }
+      })
+    );
+    page.appendChild(grid);
+
+    // weak areas
+    var weak = NG.deck.weakDays(4);
+    if (weak.length) {
+      var weakBox = U.el('section', 'panelbox');
+      weakBox.appendChild(U.el('h2', 'panelbox-title', 'Weakest chapters right now'));
+      weakBox.appendChild(
+        U.el(
+          'p',
+          'panelbox-sub',
+          'Ranked by how much of each day you would currently recall. Click one to drill it.'
+        )
+      );
+      var list = U.el('div', 'weaklist');
+      weak.forEach(function (row) {
+        var info = null;
+        for (var i = 0; i < NG.data.days.length; i++) {
+          if (NG.data.days[i].d === row.day) info = NG.data.days[i];
+        }
+        if (!info) return;
+        var entry = U.el('button', 'weakrow');
+        entry.type = 'button';
+        entry.appendChild(U.el('span', 'weakrow-day', 'D' + U.pad2(row.day)));
+        entry.appendChild(U.el('span', 'weakrow-title', info.title));
+        var bar = U.el('span', 'weakrow-bar');
+        var fill = U.el('span', 'weakrow-fill');
+        fill.style.width = Math.max(2, row.m * 100) + '%';
+        bar.appendChild(fill);
+        entry.appendChild(bar);
+        entry.appendChild(U.el('span', 'weakrow-pct', Math.round(row.m * 100) + '%'));
+        entry.addEventListener('click', function () {
+          UI.go('day', { day: row.day });
+        });
+        list.appendChild(entry);
+      });
+      weakBox.appendChild(list);
+      page.appendChild(weakBox);
+    }
+
+    host.appendChild(page);
+  }
+
+  // ------------------------------------------------------------------
+  // 36-DAY MAP
+  // ------------------------------------------------------------------
+
+  function screenMap(host) {
+    host.appendChild(topBar('map'));
+    var page = U.el('div', 'page');
+    var sch = schedule();
+    var mastery = NG.srs.dayMastery(NG.deck.all());
+
+    page.appendChild(U.el('h1', 'page-title', 'The 36-day chapter map'));
+    page.appendChild(
+      U.el(
+        'p',
+        'page-sub',
+        'Every chapter of the teaching guide, with how much of it you would currently recall. Nothing is locked - the calendar marks where the schedule says you are, and you can drill any chapter at any time.'
+      )
+    );
+
+    var grid = U.el('div', 'daygrid');
+    NG.data.days.forEach(function (day) {
+      var m = mastery[day.d] || { mastery: 0, seen: 0, total: 0 };
+      var cell = U.el('button', 'daycell');
+      cell.type = 'button';
+      if (day.d === sch.todayDay) cell.classList.add('is-today');
+      if (m.mastery >= 0.75) cell.classList.add('is-strong');
+      else if (m.mastery >= 0.4) cell.classList.add('is-mid');
+      else if (m.seen > 0) cell.classList.add('is-weak');
+
+      cell.style.setProperty('--m', Math.round(m.mastery * 100) + '%');
+      var num = U.el('span', 'daycell-num', U.pad2(day.d));
+      var title = U.el('span', 'daycell-title', day.title);
+      var meter = U.el('span', 'daycell-meter');
+      var fill = U.el('span', 'daycell-fill');
+      fill.style.width = Math.round(m.mastery * 100) + '%';
+      meter.appendChild(fill);
+      cell.appendChild(num);
+      cell.appendChild(title);
+      cell.appendChild(meter);
+      if (day.d === sch.todayDay) cell.appendChild(U.el('span', 'daycell-flag', 'TODAY'));
+      cell.addEventListener('click', function () {
+        UI.go('day', { day: day.d });
+      });
+      grid.appendChild(cell);
+    });
+    page.appendChild(grid);
+    host.appendChild(page);
+  }
+
+  // ------------------------------------------------------------------
+  // SINGLE DAY
+  // ------------------------------------------------------------------
+
+  function screenDay(host, params) {
+    host.appendChild(topBar('map'));
+    var dayNum = params.day;
+    var info = null;
+    for (var i = 0; i < NG.data.days.length; i++) {
+      if (NG.data.days[i].d === dayNum) info = NG.data.days[i];
+    }
+    if (!info) return UI.go('map');
+
+    var dayItems = NG.deck.forDay(dayNum);
+    var mastery = NG.srs.dayMastery(dayItems)[dayNum] || { mastery: 0, seen: 0, total: 0 };
+
+    var page = U.el('div', 'page page-day');
+    var back = U.el('button', 'btn btn-ghost btn-back', '← All chapters');
+    back.type = 'button';
+    back.addEventListener('click', function () {
+      UI.go('map');
+    });
+    page.appendChild(back);
+
+    var head = U.el('div', 'dayhead');
+    var headMain = U.el('div', 'dayhead-main');
+    headMain.appendChild(U.el('div', 'dayhead-kicker', 'DAY ' + U.pad2(info.d) + '  ·  ' + info.date));
+    headMain.appendChild(U.el('h1', 'dayhead-title', info.title));
+    var tagRow = U.el('div', 'dayhead-tags');
+    Object.keys(info.tags || {}).forEach(function (k) {
+      tagRow.appendChild(U.el('span', 'pill pill-sm', k + ': ' + info.tags[k]));
+    });
+    headMain.appendChild(tagRow);
+    head.appendChild(headMain);
+    head.appendChild(
+      masteryRing(mastery.mastery, 'RECALL', U.plural(dayItems.length, 'card'))
+    );
+    page.appendChild(head);
+
+    var actions = U.el('div', 'dayactions');
+    var runTriage = U.el('button', 'btn btn-primary', 'Triage Rush - this chapter');
+    runTriage.type = 'button';
+    runTriage.addEventListener('click', function () {
+      launch('triage', { days: [dayNum] });
+    });
+    var runRounds = U.el('button', 'btn', 'Drill this chapter');
+    runRounds.type = 'button';
+    runRounds.addEventListener('click', function () {
+      launch('rounds', { days: [dayNum], target: Math.min(30, dayItems.length) });
+    });
+    actions.appendChild(runTriage);
+    actions.appendChild(runRounds);
+    page.appendChild(actions);
+
+    if (info.sections && info.sections.length) {
+      var secBox = U.el('section', 'panelbox');
+      secBox.appendChild(U.el('h2', 'panelbox-title', 'What this chapter covers'));
+      var secList = U.el('ul', 'seclist');
+      info.sections.forEach(function (title) {
+        secList.appendChild(U.el('li', 'secitem', title));
+      });
+      secBox.appendChild(secList);
+      page.appendChild(secBox);
+    }
+
+    host.appendChild(page);
+  }
+
+  // ------------------------------------------------------------------
+  // BOSSES
+  // ------------------------------------------------------------------
+
+  function screenBosses(host) {
+    host.appendChild(topBar('bosses'));
+    var page = U.el('div', 'page');
+    var cleared = S.get().stats.bossesCleared || {};
+
+    page.appendChild(U.el('h1', 'page-title', 'Code Neuro - the emergencies'));
+    page.appendChild(
+      U.el(
+        'p',
+        'page-sub',
+        'Each encounter is a deteriorating patient. Vitals fall while you work, wrong answers cost more than time, and the crisis only recedes when you get the management right.'
+      )
+    );
+
+    var grid = U.el('div', 'bossgrid');
+    NG.data.bosses.forEach(function (boss) {
+      var card = U.el('button', 'bosscard');
+      card.type = 'button';
+      if (cleared[boss.id]) card.classList.add('is-cleared');
+      var top = U.el('div', 'bosscard-top');
+      top.appendChild(U.el('span', 'bosscard-name', boss.name));
+      if (cleared[boss.id]) top.appendChild(U.el('span', 'bosscard-clear', 'CLEARED'));
+      card.appendChild(top);
+      card.appendChild(U.el('div', 'bosscard-sub', boss.sub));
+      card.appendChild(U.el('div', 'bosscard-brief', boss.brief));
+      var foot = U.el('div', 'bosscard-foot');
+      foot.appendChild(
+        U.el('span', 'bosscard-days', 'Days ' + boss.days.map(U.pad2).join(', '))
+      );
+      foot.appendChild(U.el('span', 'bosscard-vitals', boss.vitals));
+      card.appendChild(foot);
+      card.addEventListener('click', function () {
+        launch('boss', { boss: boss });
+      });
+      grid.appendChild(card);
+    });
+    page.appendChild(grid);
+    host.appendChild(page);
+  }
+
+  // ------------------------------------------------------------------
+  // PROGRESS
+  // ------------------------------------------------------------------
+
+  function screenProgress(host) {
+    host.appendChild(topBar('progress'));
+    var page = U.el('div', 'page');
+    var items = NG.deck.all();
+    var profile = S.get();
+    var rank = S.rank();
+    var mastery = NG.srs.dayMastery(items);
+    var due = NG.srs.dueCount(items);
+
+    page.appendChild(U.el('h1', 'page-title', 'Progress'));
+
+    var stats = U.el('div', 'statgrid');
+    function stat(label, value, sub) {
+      var box = U.el('div', 'statbox');
+      box.appendChild(U.el('div', 'statbox-value', value));
+      box.appendChild(U.el('div', 'statbox-label', label));
+      if (sub) box.appendChild(U.el('div', 'statbox-sub', sub));
+      return box;
+    }
+    stats.appendChild(
+      stat('Rank', rank.name, rank.next ? U.commas(rank.ceiling - rank.xp) + ' XP to ' + rank.next : 'Top rank')
+    );
+    var cov = NG.srs.coverage(items);
+    stats.appendChild(
+      stat(
+        'Guide recall',
+        U.pct(cov.overallMastery),
+        U.pct(cov.studiedMastery) + ' on the ' + U.commas(cov.studied) + ' cards seen'
+      )
+    );
+    stats.appendChild(
+      stat(
+        'Lifetime accuracy',
+        profile.stats.answered ? U.pct(profile.stats.right / profile.stats.answered) : '--',
+        U.commas(profile.stats.answered) + ' answered'
+      )
+    );
+    stats.appendChild(stat('Day streak', String(profile.streak.count || 0), 'Best combo ' + profile.stats.bestCombo));
+    stats.appendChild(stat('Due now', String(due.due), U.plural(due.fresh, 'card') + ' unseen'));
+    stats.appendChild(
+      stat(
+        'Emergencies',
+        Object.keys(profile.stats.bossesCleared || {}).length + '/' + NG.data.bosses.length,
+        'cleared'
+      )
+    );
+    page.appendChild(stats);
+
+    // Blueprint coverage, aggregated per ABPN code. A day is tagged with a
+    // semicolon-separated list ("22b Vascular; 22d Neuro-oncology; 22e
+    // Trauma"), so grouping on the raw string yields dozens of near-duplicate
+    // rows instead of the twenty-odd topics the blueprint actually has.
+    var byCode = {};
+    items.forEach(function (it) {
+      var strength = NG.srs.strength(it.id);
+      var parts = String(it.g || '').split(';');
+      var matched = false;
+      parts.forEach(function (part) {
+        var m = /^\s*(\d{1,2}[a-z](?:-[a-z])?)\s+(.+?)\s*$/.exec(part);
+        if (!m) return;
+        matched = true;
+        var rec = byCode[m[1]] || (byCode[m[1]] = { total: 0, sum: 0, label: m[2] });
+        if (m[2].length > rec.label.length) rec.label = m[2];
+        rec.total++;
+        rec.sum += strength;
+      });
+      if (!matched) {
+        var other = byCode['--'] || (byCode['--'] = { total: 0, sum: 0, label: 'Untagged' });
+        other.total++;
+        other.sum += strength;
+      }
+    });
+
+    var bpBox = U.el('section', 'panelbox');
+    bpBox.appendChild(U.el('h2', 'panelbox-title', 'ABPN blueprint coverage'));
+    bpBox.appendChild(
+      U.el(
+        'p',
+        'panelbox-sub',
+        'Dimension 1 topic codes as tagged in the teaching guide, weighted by how much of each you would currently recall. A chapter tagged with several codes counts toward each of them.'
+      )
+    );
+    var bpList = U.el('div', 'bplist');
+    Object.keys(byCode)
+      .sort(function (a, b) {
+        var na = parseInt(a, 10) || 99;
+        var nb = parseInt(b, 10) || 99;
+        return na - nb || a.localeCompare(b);
+      })
+      .forEach(function (code) {
+        var rec = byCode[code];
+        var frac = rec.total ? rec.sum / rec.total : 0;
+        var row = U.el('div', 'bprow');
+        var label = U.el('span', 'bprow-label');
+        label.appendChild(U.el('b', 'bprow-code', code));
+        label.appendChild(document.createTextNode(' ' + rec.label));
+        label.title = code + ' ' + rec.label + ' - ' + rec.total + ' cards';
+        row.appendChild(label);
+        var bar = U.el('span', 'bprow-bar');
+        var fill = U.el('span', 'bprow-fill');
+        fill.style.width = Math.max(1.5, frac * 100) + '%';
+        bar.appendChild(fill);
+        row.appendChild(bar);
+        row.appendChild(U.el('span', 'bprow-pct', Math.round(frac * 100) + '%'));
+        bpList.appendChild(row);
+      });
+    bpBox.appendChild(bpList);
+    page.appendChild(bpBox);
+
+    // day heatmap
+    var heat = U.el('section', 'panelbox');
+    heat.appendChild(U.el('h2', 'panelbox-title', 'Chapter heat map'));
+    var heatGrid = U.el('div', 'heatgrid');
+    NG.data.days.forEach(function (day) {
+      var m = (mastery[day.d] || { mastery: 0 }).mastery;
+      var cell = U.el('button', 'heatcell');
+      cell.type = 'button';
+      cell.style.setProperty('--heat', m.toFixed(3));
+      cell.title = 'Day ' + day.d + ' - ' + day.title + ' (' + Math.round(m * 100) + '%)';
+      cell.textContent = U.pad2(day.d);
+      cell.addEventListener('click', function () {
+        UI.go('day', { day: day.d });
+      });
+      heatGrid.appendChild(cell);
+    });
+    heat.appendChild(heatGrid);
+    page.appendChild(heat);
+
+    // recent runs
+    if (profile.runs.length) {
+      var runsBox = U.el('section', 'panelbox');
+      runsBox.appendChild(U.el('h2', 'panelbox-title', 'Recent runs'));
+      var table = U.el('div', 'runlist');
+      profile.runs.slice(0, 12).forEach(function (run) {
+        var row = U.el('div', 'runrow');
+        row.appendChild(U.el('span', 'runrow-mode', run.modeName || run.mode));
+        row.appendChild(U.el('span', 'runrow-score', U.commas(run.score)));
+        row.appendChild(
+          U.el('span', 'runrow-acc', run.answered ? Math.round(run.accuracy * 100) + '%' : '--')
+        );
+        row.appendChild(U.el('span', 'runrow-n', run.answered + ' Q'));
+        table.appendChild(row);
+      });
+      runsBox.appendChild(table);
+      page.appendChild(runsBox);
+    }
+
+    host.appendChild(page);
+  }
+
+  // ------------------------------------------------------------------
+  // RESULTS
+  // ------------------------------------------------------------------
+
+  function screenResults(host, params) {
+    var summary = params.summary;
+    host.appendChild(topBar(null));
+    var page = U.el('div', 'page page-results');
+
+    var won = summary.mode === 'boss' ? summary.won : !summary.quit;
+    var head = U.el('div', 'results-head');
+    head.appendChild(
+      U.el(
+        'div',
+        'results-kicker',
+        summary.mode === 'boss' ? (summary.won ? 'PATIENT STABILISED' : 'RUN ENDED') : 'RUN COMPLETE'
+      )
+    );
+    head.appendChild(U.el('h1', 'results-title', summary.modeName));
+    page.appendChild(head);
+
+    var big = U.el('div', 'results-score');
+    big.appendChild(U.el('div', 'results-score-value', U.commas(summary.score)));
+    big.appendChild(U.el('div', 'results-score-label', 'SCORE'));
+    page.appendChild(big);
+
+    var grid = U.el('div', 'results-grid');
+    function cell(label, value) {
+      var box = U.el('div', 'results-cell');
+      box.appendChild(U.el('div', 'results-cell-value', value));
+      box.appendChild(U.el('div', 'results-cell-label', label));
+      return box;
+    }
+    grid.appendChild(cell('Answered', String(summary.answered)));
+    grid.appendChild(
+      cell('Accuracy', summary.answered ? Math.round(summary.accuracy * 100) + '%' : '--')
+    );
+    if (summary.combo) grid.appendChild(cell('Best streak', String(summary.combo)));
+    if (summary.wave) grid.appendChild(cell('Wave reached', String(summary.wave)));
+    if (summary.relearn != null) grid.appendChild(cell('Re-learned', String(summary.relearn)));
+    grid.appendChild(cell('Chapters touched', String(summary.days)));
+    grid.appendChild(cell('XP earned', '+' + U.commas(summary.xp)));
+    grid.appendChild(cell('Time', Math.round(summary.seconds) + 's'));
+    page.appendChild(grid);
+
+    if (summary.promotion) {
+      var promo = U.el('div', 'promotion');
+      promo.appendChild(U.el('div', 'promotion-kicker', 'PROMOTED'));
+      promo.appendChild(U.el('div', 'promotion-name', summary.promotion.name));
+      promo.appendChild(U.el('div', 'promotion-tag', summary.promotion.tag));
+      page.appendChild(promo);
+    }
+
+    // What this run moved
+    var items = NG.deck.all();
+    var moved = U.el('section', 'panelbox');
+    moved.appendChild(U.el('h2', 'panelbox-title', 'Where that leaves you'));
+    var line = U.el('p', 'panelbox-sub');
+    var due = NG.srs.dueCount(items);
+    var cov = NG.srs.coverage(items);
+    line.textContent =
+      'You have now seen ' + U.commas(cov.studied) + ' of ' + U.commas(cov.total) +
+      ' cards in the guide (' + U.pct(cov.seenFraction) + ' of the material). ' +
+      'Across what you have studied, you would currently recall ' +
+      U.pct(cov.studiedMastery) + '. ' +
+      (due.due
+        ? U.plural(due.due, 'card') + ' is now due for review.'
+        : 'Nothing is overdue - the scheduler will surface more tomorrow.');
+    moved.appendChild(line);
+    page.appendChild(moved);
+
+    var actions = U.el('div', 'results-actions');
+    var again = U.el('button', 'btn btn-primary', 'Run it again');
+    again.type = 'button';
+    again.addEventListener('click', function () {
+      launch(params.from, params.params || {});
+    });
+    var rounds = U.el('button', 'btn', 'Review what you missed');
+    rounds.type = 'button';
+    rounds.addEventListener('click', function () {
+      launch('rounds', {});
+    });
+    var wardBtn = U.el('button', 'btn btn-ghost', 'Back to ward');
+    wardBtn.type = 'button';
+    wardBtn.addEventListener('click', function () {
+      UI.go('ward');
+    });
+    actions.appendChild(again);
+    actions.appendChild(rounds);
+    actions.appendChild(wardBtn);
+    page.appendChild(actions);
+
+    host.appendChild(page);
+  }
+
+  // ------------------------------------------------------------------
+  // SETTINGS
+  // ------------------------------------------------------------------
+
+  function screenSettings(host) {
+    host.appendChild(topBar(null));
+    var page = U.el('div', 'page page-settings');
+    var settings = S.settings();
+
+    page.appendChild(U.el('h1', 'page-title', 'Profile and settings'));
+
+    var box = U.el('section', 'panelbox');
+    function toggle(key, label, help) {
+      var row = U.el('label', 'toggle');
+      var input = U.el('input');
+      input.type = 'checkbox';
+      input.checked = !!settings[key];
+      input.addEventListener('change', function () {
+        settings[key] = input.checked;
+        S.save(true);
+        if (key === 'sound') NG.audio.setEnabled(input.checked);
+      });
+      var text = U.el('span', 'toggle-text');
+      text.appendChild(U.el('span', 'toggle-label', label));
+      text.appendChild(U.el('span', 'toggle-help', help));
+      row.appendChild(input);
+      row.appendChild(text);
+      return row;
+    }
+    box.appendChild(U.el('h2', 'panelbox-title', 'Play'));
+    box.appendChild(toggle('sound', 'Sound', 'Procedural monitor tones, alarms and combo cues.'));
+    box.appendChild(
+      toggle('motion', 'Screen shake and particles', 'Turn off for a calmer, steadier picture.')
+    );
+    page.appendChild(box);
+
+    var dataBox = U.el('section', 'panelbox');
+    dataBox.appendChild(U.el('h2', 'panelbox-title', 'Your progress'));
+    dataBox.appendChild(
+      U.el(
+        'p',
+        'panelbox-sub',
+        'Everything is stored in this browser only. Export gives you a code you can paste into another browser or share with someone studying the same guide.'
+      )
+    );
+    var codeArea = U.el('textarea', 'codearea');
+    codeArea.rows = 4;
+    codeArea.placeholder = 'Paste a profile code here to import it';
+    var btnRow = U.el('div', 'btnrow');
+    var exportBtn = U.el('button', 'btn', 'Export my profile');
+    exportBtn.type = 'button';
+    exportBtn.addEventListener('click', function () {
+      codeArea.value = S.exportString();
+      codeArea.select();
+    });
+    var importBtn = U.el('button', 'btn', 'Import');
+    importBtn.type = 'button';
+    importBtn.addEventListener('click', function () {
+      try {
+        S.importString(codeArea.value);
+        UI.go('ward');
+      } catch (err) {
+        codeArea.value = 'That code could not be read.';
+      }
+    });
+    var resetBtn = U.el('button', 'btn btn-danger', 'Reset everything');
+    resetBtn.type = 'button';
+    resetBtn.addEventListener('click', function () {
+      if (resetBtn.dataset.armed) {
+        S.reset();
+        UI.go('ward');
+      } else {
+        resetBtn.dataset.armed = '1';
+        resetBtn.textContent = 'Tap again to erase all progress';
+      }
+    });
+    btnRow.appendChild(exportBtn);
+    btnRow.appendChild(importBtn);
+    btnRow.appendChild(resetBtn);
+    dataBox.appendChild(codeArea);
+    dataBox.appendChild(btnRow);
+    page.appendChild(dataBox);
+
+    var aboutBox = U.el('section', 'panelbox');
+    aboutBox.appendChild(U.el('h2', 'panelbox-title', 'About this build'));
+    var meta = NG.data.meta || {};
+    aboutBox.appendChild(
+      U.el(
+        'p',
+        'panelbox-sub',
+        U.commas(NG.deck.all().length) + ' questions generated from ' + meta.totalDays +
+          ' chapters of the teaching guide (' + meta.startDate + ' - ' + meta.endDate +
+          '). Every stem, answer, distractor and explanation is text from the guide; nothing medical is invented by the game.'
+      )
+    );
+    page.appendChild(aboutBox);
+
+    host.appendChild(page);
+  }
+
+  var SCREENS = {
+    ward: screenWard,
+    map: screenMap,
+    day: screenDay,
+    bosses: screenBosses,
+    progress: screenProgress,
+    results: screenResults,
+    settings: screenSettings
+  };
+})(window.NG || (window.NG = {}));

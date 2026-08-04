@@ -1,0 +1,10 @@
+# Test output: regenerate with `make shots`. The curated README images live in
+# docs/media/ and are committed.
+docs/shots/
+
+# Duplicate of content/gamedata.js kept only for inspecting items with jq.
+# Regenerate with `make content`.
+content/gamedata.json
+
+node_modules/
+.DS_Store

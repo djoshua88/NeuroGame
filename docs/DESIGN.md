@@ -1,0 +1,152 @@
+# Why NeuroGame is shaped this way
+
+Two bodies of evidence drive the design. One says what makes people *keep using* a
+gamified system; the other says what makes information *stick*. They pull in
+different directions often enough that most study games end up as a quiz with
+points bolted on. This document records which lever each mechanic is pulling.
+
+---
+
+## 1. What the gamification evidence says
+
+Baptista, G. & Oliveira, T. (2019). *Gamification and serious games: A literature
+meta-analysis and integrative model.* Computers in Human Behavior 92, 306–315.
+
+The paper pools 54 studies and 59 datasets, screens 586 reported relationships down
+to the 21 examined at least three times, and finds 19 of them statistically
+significant. The useful output is not "gamification works" — it is a ranked list of
+which constructs actually predict intention to keep using a gamified system.
+
+The relationships that matter here, with the paper's average β and its
+best/promising-predictor classification:
+
+| Relationship | Average β | Classification |
+| --- | --- | --- |
+| Learning opportunities → usefulness | **0.543** | promising predictor (3/3) |
+| Intention → brand attitude | 0.520 | promising predictor (3/3) |
+| Ease of use → enjoyment | 0.497 | 75% (3/4) |
+| Socialness → usefulness | 0.472 | promising predictor (3/3) |
+| Attitude → intention | **0.466** | **best predictor** (4/5) |
+| Hedonic value → intention | 0.431 | promising predictor (4/4) |
+| Ease of use → usefulness | **0.408** | **best predictor** (6/6) |
+| Enjoyment → intention | **0.355** | **best predictor** (9/11) |
+| Usefulness → intention | **0.355** | **best predictor** (9/11) |
+| Socialness → intention | 0.279 | 71% (5/7) |
+| Ease of use → intention | 0.211 | 60% (6/10) |
+
+Summary effect across all relationships (random effects): 0.308, 95% CI 0.244–0.369.
+
+Three things follow, and they shaped the build more than any aesthetic decision:
+
+**Fun and usefulness are separate, roughly equal predictors.** Enjoyment and
+usefulness both hit intention at β = 0.355 and both are best predictors. The paper's
+discussion is explicit that users expect a *balance* of the two. A study game that is
+only fun gets abandoned once the exam gets close; one that is only useful never gets
+opened. So NeuroGame ships an arcade layer *and* an exam-alignment layer, and neither
+is a veneer on the other.
+
+**Ease of use is the highest-leverage single lever**, because it is the only
+construct that feeds both sides: 0.408 into usefulness and 0.497 into enjoyment.
+This is why the game is one HTML file with no install, no build step, no server, no
+account, and no network calls. Cutting the distance between "I should study" and
+"I am studying" to a double-click is not a convenience decision — it is the
+intervention with the widest reach in the whole table.
+
+**Learning opportunities is the strongest single β in the study (0.543 → usefulness).**
+Perceived opportunity to learn is what makes a gamified system feel *worth* using.
+So the game is built to make learning visible rather than implicit: every answer
+explains itself and cites its chapter, mastery is tracked per chapter and per ABPN
+blueprint code, and the scheduler surfaces what you are worst at.
+
+### Construct → mechanic
+
+| Construct | β | How it is served |
+| --- | --- | --- |
+| **Ease of use** | 0.408 → usefulness, 0.497 → enjoyment | One self-contained file. Opens from `file://`. No install, account, network, or build step. Keys `1`–`4` for everything; mouse for the map. Nothing is locked behind progression. |
+| **Learning opportunities** | 0.543 → usefulness | Every answer reveals the reasoning and names the day and chapter it came from. Per-chapter recall on the 36-day map, ABPN blueprint coverage on Progress, a weakest-chapters list on the ward, and board pearls between rounds blocks. |
+| **Hedonic value** | 0.431 → intention | Real-time descent and crash line, combo multipliers, particles, screen shake, procedural monitor audio, the adrenaline meter and its slow-motion Code Neuro window, deteriorating boss vitals. |
+| **Enjoyment** | 0.355 → intention | Difficulty tracks live performance: the item drawer eases its tier band toward your last eight answers, so a struggling player gets snap decisions and a hot player gets long reasoning cases. |
+| **Usefulness** | 0.355 → intention | Content is the actual exam blueprint, tagged by ABPN Dimension-1 code. The ward opens on the chapter the 36-day schedule says is today and counts down to the exam date. |
+| **Attitude** | 0.466 → intention | One coherent identity — the clinical-monitor aesthetic, the on-call framing, ranks from Sub-Intern to Neurologist — rather than generic badges stapled to a quiz. |
+| **Socialness** | 0.472 → usefulness | Exportable profile codes that can be carried between browsers or handed to someone studying the same guide. Deliberately offline: an account system would cost more ease of use than the socialness is worth. |
+
+The one place the evidence was *not* followed: socialness has real support
+(0.472 → usefulness, 0.279 → intention), and leaderboards would serve it better than
+profile codes. That was traded away to keep the zero-install property, since ease of
+use is the stronger and broader lever. It is the obvious thing to revisit.
+
+---
+
+## 2. What the retention evidence says
+
+Engagement gets someone to open the game. It does not make anything stick. The
+second layer is standard learning science, and it constrains the arcade design in
+places where the two conflict.
+
+**Retrieval practice.** Every interaction in every mode is a recall attempt, never
+a re-read. There is no passive study screen anywhere in the game; the guide text is
+only ever shown *after* an attempt.
+
+**Spaced repetition.** `js/srs.js` is an SM-2 variant over all 1,387 items with two
+game-specific changes. Grades blend accuracy with *speed* — recalling a fact in 1.5 s
+and dredging it up in 9 s are not the same memory, and only the first earns a long
+interval. And items that keep lapsing become leeches that get pulled forward instead
+of drifting to the back of a long queue. Every mode reviews through the same
+scheduler, so arcade play and formal review update one shared memory model.
+
+**Interleaving.** Daily Rounds deliberately round-robins its queue across chapters
+rather than serving one chapter in a block, and the Triage Rush drawer penalises
+candidates from a day it has served recently. Blocked practice feels more fluent and
+retains worse.
+
+**Desirable difficulty.** The tier band follows performance rather than staying
+fixed, and Lesion Lock tightens its timer as your streak grows — staying hot has to
+cost something.
+
+**Elaborative feedback.** The explanation is the guide's own reasoning line for the
+worked cases, or the full table row for a discrimination item, so a miss shows the
+contrast rather than just the key.
+
+**The one rule where retention overrides the arcade:** *the clock stops while an
+explanation is on screen.* Deterioration, descent, and boss vitals all freeze during
+the reveal, and wrong answers get more than twice the reading window that correct
+ones do. If reading the explanation costs you score, the dominant strategy is to
+skip it — which would leave a game that is excellent at producing engagement metrics
+and useless at producing neurologists.
+
+---
+
+## 3. Why localisation is its own mode
+
+The guide opens with, and repeatedly returns to, one method: define the syndrome,
+**localise it**, determine the tempo, then pick the etiologic category and the test.
+It even supplies a fill-in-the-blank localisation sentence.
+
+A multiple-choice question cannot train that. Picking "thalamus" from four words is a
+recognition task; pointing at the thalamus is closer to the retrieval the method
+actually asks for. So Lesion Lock makes the neuraxis the input device — 17 clickable
+regions from frontal lobe to muscle, plus a deliberately distinct "diffuse /
+multifocal" target for the non-focal answers.
+
+That mode's item pool is the smallest in the game (80 of 1,387) and that is on
+purpose. Map items are drawn only from columns the guide labels as localisations, and
+any answer naming two regions is excluded, because on a clickable map those have two
+correct targets. A large pool of items where the right region is arguable would
+teach worse than a small pool where it never is.
+
+---
+
+## 4. Known limitations
+
+- **Lesion Lock has 80 items.** Enough for a 20-case run with the scheduler
+  re-serving, but it repeats sooner than the other modes. Growing it means tagging
+  more of the guide's columns as localisations, not loosening the filter.
+- **Item difficulty is estimated from text length**, not from how players actually
+  perform. Real per-item difficulty would need play data the game does not collect.
+- **Distractor quality degrades for small tables.** A two-row table can only borrow
+  from another table with an identical header signature; 134 candidate items were
+  dropped at build time for having no plausible siblings.
+- **No leaderboards**, by the trade-off described above.
+- **Coverage is exactly the guide's coverage.** The game is a lens on one document.
+  If the guide is thin on a topic, so is the game — `make content` regenerates
+  everything whenever the source changes.
