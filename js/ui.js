@@ -124,6 +124,44 @@
     return wrap;
   }
 
+  /* Segmented control for how much time each question is worth. It lives on
+     the ward rather than in settings because "there is not enough time to read
+     and think" is a thing you discover mid-run, and hunting through a settings
+     page to fix it is exactly the friction the whole build is trying to avoid. */
+  function paceControl(onChange) {
+    var wrap = U.el('div', 'pacebar');
+    var head = U.el('div', 'pacebar-head');
+    head.appendChild(U.el('span', 'pacebar-title', 'Reading pace'));
+    head.appendChild(
+      U.el(
+        'span',
+        'pacebar-sub',
+        'How long each question stays on the clock. Every window scales with how much there is to read.'
+      )
+    );
+    wrap.appendChild(head);
+
+    var group = U.el('div', 'segmented');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Reading pace');
+    var current = NG.pace.get();
+    NG.pace.MODES.forEach(function (mode) {
+      var btn = U.el('button', 'segbtn' + (mode.id === current.id ? ' is-active' : ''));
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', mode.id === current.id ? 'true' : 'false');
+      btn.appendChild(U.el('span', 'segbtn-name', mode.name));
+      btn.appendChild(U.el('span', 'segbtn-hint', mode.hint));
+      btn.addEventListener('click', function () {
+        NG.pace.set(mode.id);
+        NG.audio.select();
+        if (onChange) onChange();
+      });
+      group.appendChild(btn);
+    });
+    wrap.appendChild(group);
+    return wrap;
+  }
+
   function modeCard(cfg) {
     var card = U.el('button', 'modecard modecard-' + cfg.key);
     card.type = 'button';
@@ -258,6 +296,12 @@
     strip.appendChild(roundsBtn);
     page.appendChild(strip);
 
+    page.appendChild(
+      paceControl(function () {
+        UI.go('ward');
+      })
+    );
+
     // modes
     var grid = U.el('div', 'modegrid');
     grid.appendChild(
@@ -267,7 +311,7 @@
         badge: profile.stats.bestTriage ? 'BEST ' + U.commas(profile.stats.bestTriage) : null,
         title: 'Triage Rush',
         body:
-          'Cases fall toward the crash line. Answer the most urgent one first. Waves get faster, combos multiply, and a full adrenaline meter buys slow motion.',
+          'Cases queue up and the one at the front is on the clock. Answer it before it reaches the crash line. Later waves stack more cases at once, combos multiply, and a full adrenaline meter buys slow motion.',
         meta: 'Keys 1-4  ·  3 lives  ·  all 36 days',
         onClick: function () {
           launch('triage', {});
@@ -803,6 +847,11 @@
       return row;
     }
     box.appendChild(U.el('h2', 'panelbox-title', 'Play'));
+    box.appendChild(
+      paceControl(function () {
+        UI.go('settings');
+      })
+    );
     box.appendChild(toggle('sound', 'Sound', 'Procedural monitor tones, alarms and combo cues.'));
     box.appendChild(
       toggle('motion', 'Screen shake and particles', 'Turn off for a calmer, steadier picture.')

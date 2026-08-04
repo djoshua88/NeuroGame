@@ -95,9 +95,11 @@
     }
 
     function budgetFor(prepared) {
-      // Tighter as the streak climbs: staying hot has to cost something.
-      var base = 6200 + prepared.tier * 1200;
-      return Math.max(3200, base - Math.min(st.streak, 8) * 260);
+      // Scaled by the finding's reading load, then tightened slightly as the
+      // streak climbs - staying hot should cost something, but never enough to
+      // make the finding unreadable.
+      var streakSqueeze = 1 - Math.min(st.streak, 8) * 0.025; // 1.0 -> 0.8
+      return NG.pace.budgetMs(prepared, streakSqueeze, 5);
     }
 
     function nextCase() {

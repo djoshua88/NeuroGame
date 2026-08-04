@@ -22,6 +22,8 @@
   var DMG_BASE = 9;
   var DMG_SPEED = 6;
   var DMG_COMBO = 0.7;
+  // Fraction of a question's reading window during which vitals hold steady.
+  var GRACE_FRACTION = 0.85;
   var READ_MS = { right: 1600, wrong: 3600 };
 
   function start(host, opts) {
@@ -84,6 +86,7 @@
       combo: 0,
       bestCombo: 0,
       frozen: true,
+      grace: 0,
       reading: 0,
       readingTotal: 0,
       over: false,
@@ -94,6 +97,11 @@
 
     function refreshHud() {
       var vitalTone = st.vitals > 60 ? 'good' : st.vitals > 30 ? 'warn' : 'bad';
+      // Say so while the grace window is holding, otherwise a steady number
+      // just looks like the meter is broken.
+      vitalsMeter.setLabel(
+        boss.vitals.toUpperCase() + (st.grace > 0 && !st.frozen ? '  ·  HOLDING' : '')
+      );
       vitalsMeter.set(st.vitals / 100, Math.round(st.vitals) + '%', vitalTone);
       crisisMeter.set(st.crisis / 100, Math.round(st.crisis) + '%', 'bad');
       chipStep.setValue(Math.min(st.step + 1, STEPS) + '/' + STEPS);
@@ -101,7 +109,7 @@
     }
 
     function budgetFor(prepared) {
-      return 5200 + prepared.tier * 1800;
+      return NG.pace.budgetMs(prepared, 1, 5);
     }
 
     function nextStep() {
@@ -111,6 +119,9 @@
       if (!prepared) return finish(st.crisis <= 0);
       st.current = prepared;
       st.frozen = false;
+      // Vitals hold while you read. Deterioration is meant to punish
+      // dithering, not the time it takes to take in a four-line vignette.
+      st.grace = NG.pace.readSeconds(prepared) * NG.pace.get().mult * GRACE_FRACTION;
       panel.show(prepared, onAnswer);
       refreshHud();
     }
@@ -241,11 +252,16 @@
       }
 
       if (!st.frozen && !st.over) {
-        // Deterioration accelerates as the encounter runs long.
-        var rate = DECAY_BASE * (1 + st.step * 0.06);
-        st.vitals = Math.max(0, st.vitals - rate * dt);
-        refreshHud();
-        if (st.vitals <= 0) finish(false);
+        if (st.grace > 0) {
+          st.grace -= rawDt;
+          if (st.grace <= 0) refreshHud(); // drop the HOLDING label
+        } else {
+          // Deterioration accelerates as the encounter runs long.
+          var rate = DECAY_BASE * (1 + st.step * 0.06);
+          st.vitals = Math.max(0, st.vitals - rate * dt);
+          refreshHud();
+          if (st.vitals <= 0) finish(false);
+        }
       }
     });
 

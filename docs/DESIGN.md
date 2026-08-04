@@ -107,10 +107,29 @@ cost something.
 worked cases, or the full table row for a discrimination item, so a miss shows the
 contrast rather than just the key.
 
+**Time is derived from reading load, not from a difficulty number.** The first
+cut of this game gave a flat budget per difficulty tier, and it was wrong twice
+over. A six-word lookup and a four-line case vignette got comparable windows. And
+in Triage Rush the clock started when a case *spawned* rather than when it became
+the one on screen, so with several cases queued you routinely got the tail end of
+a descent to read a whole vignette. Playtest feedback was blunt and correct:
+there was not enough time to read the questions and think about the answers.
+
+`js/pace.js` now owns the number, and every mode asks it. A window is a fixed
+allowance to orient and decide, plus the stem and options at a scanning rate,
+floored at five seconds and capped at twenty-six. Queued cases in Triage Rush
+stop at a visible holding line and cannot crash, so the invariant holds
+everywhere: **a question cannot cost you anything until you have had its full
+window.** Waves escalate by stacking the queue, not by shrinking the window.
+A Reading pace control on the ward scales all of it, and the headless test
+measures the real on-screen window and fails below the floor, so this cannot
+quietly regress.
+
 **The one rule where retention overrides the arcade:** *the clock stops while an
 explanation is on screen.* Deterioration, descent, and boss vitals all freeze during
-the reveal, and wrong answers get more than twice the reading window that correct
-ones do. If reading the explanation costs you score, the dominant strategy is to
+the reveal; wrong answers get more than twice the reading window that correct ones
+do; and a case that times out reveals its answer too, rather than being swept away
+by the next one. If reading the explanation costs you score, the dominant strategy is to
 skip it — which would leave a game that is excellent at producing engagement metrics
 and useless at producing neurologists.
 

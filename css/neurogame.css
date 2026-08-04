@@ -750,3 +750,38 @@ button { font: inherit; color: inherit; }
 }
 
 .bprow-code { color: var(--cool); font-family: var(--mono); font-size: 11px; }
+
+/* ------------------------------------------------------------ pace control */
+
+.pacebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 26px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.pacebar-head { display: flex; flex-direction: column; gap: 4px; }
+.pacebar-title { font-size: 14px; font-weight: 700; }
+.pacebar-sub { font-size: 12.5px; color: var(--muted); line-height: 1.5; max-width: 78ch; }
+
+.segmented { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.segbtn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+}
+.segbtn:hover { border-color: var(--line-strong); background: rgba(255, 255, 255, 0.07); }
+.segbtn.is-active { border-color: var(--good); background: rgba(62, 240, 160, 0.12); }
+.segbtn-name { font-size: 13.5px; font-weight: 700; }
+.segbtn.is-active .segbtn-name { color: var(--good); }
+.segbtn-hint { font-size: 11.5px; color: var(--muted); line-height: 1.4; }

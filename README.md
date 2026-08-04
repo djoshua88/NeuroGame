@@ -27,7 +27,7 @@ Progress is saved in your browser's local storage. Nothing is uploaded anywhere.
 
 | Mode | What it trains | Shape |
 | --- | --- | --- |
-| **Triage Rush** | Fast retrieval under pressure | Cases descend toward a crash line; answer the most urgent with keys `1`–`4`. Waves speed up, combos multiply, and a full adrenaline meter buys seven seconds of slow motion. Three lives. |
+| **Triage Rush** | Fast retrieval under pressure | Cases queue up and the one at the front is on the clock; answer with keys `1`–`4`. Waves stack more cases at once, combos multiply, and a full adrenaline meter buys seven seconds of slow motion. Three lives. |
 | **Lesion Lock** | Localisation, the guide's core method | A finding appears; click the site on a 17-region neuraxis before the timer drains. Locking in under two seconds pays a bonus. |
 | **Code Neuro** | Emergency management sequences | Eight deteriorating patients drawn from the guide's emergency chapters. Vitals fall in real time, wrong answers cost more than time, and the crisis only recedes when the management is right. |
 | **Daily Rounds** | Long-term retention | The spaced-repetition queue, interleaved across chapters. No timer, no lives. Anything you miss comes back before the session ends. |
@@ -36,9 +36,25 @@ Progress is saved in your browser's local storage. Nothing is uploaded anywhere.
 
 ![Triage Rush: cases descend toward the crash line](docs/media/triage-rush.png)
 
-The clock stops whenever an explanation is on screen, in every timed mode. Time
-pressure belongs on recall, not on reading why you were wrong — a game that
-charges you for the explanation teaches you to skip it.
+### Two rules about time
+
+**Every question gets its full window.** How long a question stays on the clock
+comes from how much there is to read — stem length plus options, floored at five
+seconds and stretching past twenty for a full case vignette. In Triage Rush,
+queued cases drift only as far as a visible *waiting room* line and cannot crash;
+the descent that can actually kill you starts when a case becomes the one you are
+being shown. Waves get harder by stacking more cases at once, never by making a
+case unreadable.
+
+**The clock stops whenever an explanation is on screen** — descent, boss vitals,
+everything. That includes running out of time, which is the moment you most need
+the answer. Time pressure belongs on recall, not on reading why you were wrong; a
+game that charges you for the explanation teaches you to skip it.
+
+Set **Reading pace** on the ward — Relaxed, Standard or Brisk — to scale every
+window at once. Measured end to end in a real browser, a Standard question stays
+answerable for about 5–13 seconds depending on its length; Relaxed is half again
+as long.
 
 ## What it knows about your studying
 
@@ -103,8 +119,9 @@ the page skeleton stripped, for dropping into a host that supplies its own
 `<head>`/`<body>`.
 
 `make test` drives a real browser: it plays each mode, checks the canvases are
-actually painted, verifies the profile survives a reload, and fails on any console
-error or layout overflow.
+actually painted, verifies the profile survives a reload, measures how long
+questions actually stay answerable (failing below a five-second floor), and fails
+on any console error or layout overflow.
 
 ## Design basis
 
@@ -121,7 +138,7 @@ desirable difficulty).
 index.html            unbundled entry point
 neurogame.html        single-file build (generated)
 content/              generated curriculum + game data
-js/                   engine (util, store, srs, audio, fx, deck, neuraxis, hud, quizpanel, ui)
+js/                   engine (util, store, srs, pace, audio, fx, deck, neuraxis, hud, quizpanel, ui)
 js/modes/             triage, lesion, boss, rounds
 css/neurogame.css     the whole stylesheet
 tools/                parse_guide.py, build_items.py, bundle.py, smoke.mjs

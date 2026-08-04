@@ -191,6 +191,61 @@ for (let i = 0; i < 12; i++) {
 }
 log(`triage: answered ${triageAnswered}`);
 if (triageAnswered < 6) problems.push('triage answered too few: ' + triageAnswered);
+
+/* Read the stem only when the panel is actually answerable. Timing from a
+   panel that is still showing a revealed answer measures the tail of the
+   explanation window, not the thinking window. */
+async function answerableStem(page) {
+  return page.evaluate(() => {
+    const stem = document.querySelector('.qpanel-stem');
+    const opts = Array.from(document.querySelectorAll('.qopt'));
+    if (!stem || !opts.length || opts.some((o) => o.disabled)) return null;
+    return stem.textContent;
+  });
+}
+
+async function measureThinkWindows(page, samples) {
+  const windows = [];
+  let previous = await answerableStem(page);
+  for (let s = 0; s < samples; s++) {
+    // Time from a stem *transition*, never from whatever happens to be on
+    // screen when we start looking - otherwise the first sample measures the
+    // remainder of a question already in progress and reads far too short.
+    let first = null;
+    for (let wait = 0; wait < 300; wait++) {
+      const seen = await answerableStem(page);
+      if (seen && seen !== previous) {
+        first = seen;
+        break;
+      }
+      await page.waitForTimeout(100);
+    }
+    if (!first) break;
+    previous = first;
+    const started = Date.now();
+    let elapsed = 0;
+    // Watch until the stem is replaced, capped well above any real window.
+    for (let tick = 0; tick < 340; tick++) {
+      await page.waitForTimeout(100);
+      const now = await page.evaluate(() => {
+        const el = document.querySelector('.qpanel-stem');
+        return el ? el.textContent : null;
+      });
+      if (now !== first) {
+        elapsed = (Date.now() - started) / 1000;
+        break;
+      }
+    }
+    if (!elapsed) break;
+    windows.push(elapsed);
+    // Clear the post-crash explanation so the next question can be timed.
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(150);
+    if (await page.locator('.page-results').count()) break;
+  }
+  return windows;
+}
+
 await shot(page, 'triage');
 const triageState = await page.evaluate(() => ({
   score: (document.querySelector('.chip .chip-value') || {}).textContent,
@@ -213,6 +268,44 @@ await page.waitForTimeout(500);
 if (!(await page.locator('.page-results').count())) problems.push('triage did not reach results');
 log('triage results reached');
 await shot(page, 'results');
+
+/* ---- think-window regression guard ---------------------------------------
+   The complaint that prompted this check was "there isn't enough time to read
+   the questions and think about the answers". So measure it end to end: how
+   long a question stays answerable on screen with no input at all. That is
+   wall-clock from the stem appearing to it being replaced - the number the
+   player experiences, not the number the config claims.
+
+   This runs as its own triage run because letting three questions expire costs
+   three lives and ends the run, which is exactly the behaviour under test. */
+await page.click('.brand');
+await page.waitForTimeout(300);
+await page.click('.modecard-triage');
+await page.waitForTimeout(1400);
+
+const thinkWindows = await measureThinkWindows(page, 3);
+if (!thinkWindows.length) {
+  problems.push('could not measure any think window in triage');
+} else {
+  const shortest = Math.min(...thinkWindows);
+  log(
+    'triage think windows (s): ' +
+      thinkWindows.map((w) => w.toFixed(1)).join(', ') +
+      `  shortest ${shortest.toFixed(1)}`
+  );
+  // Every window is floored at 5s by the pace model before wave scaling, and
+  // a queued case cannot start its clock until it is the one being shown.
+  if (shortest < 4.8) {
+    problems.push(
+      `triage gave only ${shortest.toFixed(1)}s to read and answer (floor is 5s)`
+    );
+  }
+}
+// Letting questions expire may have ended the run; leave cleanly either way.
+if (await page.locator('.btn-quit').count()) {
+  await page.click('.btn-quit');
+  await page.waitForTimeout(400);
+}
 
 // ---- LESION LOCK ----------------------------------------------------
 await page.click('.brand');
