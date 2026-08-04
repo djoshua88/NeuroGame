@@ -36,28 +36,11 @@
   // shared pieces
   // ------------------------------------------------------------------
 
-  function schedule() {
-    var meta = NG.data.meta || {};
-    var days = NG.data.days || [];
-    var today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    var todayDay = null;
-    var startDate = days.length ? U.parseGuideDate(days[0].date) : null;
-    if (startDate) {
-      var offset = U.daysBetween(startDate, today);
-      if (offset >= 0 && offset < days.length) todayDay = days[offset].d;
-      else if (offset < 0) todayDay = 1;
-      else todayDay = days[days.length - 1].d;
-    }
-
-    var examIn = null;
-    if (meta.examDate) {
-      var exam = new Date(meta.examDate + 'T00:00:00');
-      examIn = U.daysBetween(today, exam);
-    }
-    return { todayDay: todayDay, examIn: examIn, meta: meta };
-  }
+  // The 36-day calendar position lives in js/selection.js: the chapter presets
+  // need it too, and two copies would drift.
+  var schedule = function () {
+    return NG.selection.schedule();
+  };
 
   function topBar(activeName) {
     var bar = U.el('header', 'topbar');
@@ -162,6 +145,58 @@
     return wrap;
   }
 
+  /* Which chapters are in play, with one-tap presets and a way through to the
+     full picker. Sits next to the pace control because both are "set up this
+     run" decisions rather than buried preferences. */
+  function chapterControl(onChange) {
+    var stats = NG.selection.stats();
+    var active = NG.selection.activePreset();
+
+    var wrap = U.el('div', 'setuprow');
+    var head = U.el('div', 'setuprow-head');
+    head.appendChild(U.el('span', 'setuprow-title', 'Chapters in play'));
+    var sub = U.el('span', 'setuprow-sub');
+    sub.textContent = stats.chapters
+      ? NG.selection.label() +
+        '  ·  ' +
+        U.commas(stats.items) +
+        ' questions  ·  ' +
+        stats.mappable +
+        ' localisable'
+      : 'Nothing selected - pick at least one chapter to play.';
+    head.appendChild(sub);
+    wrap.appendChild(head);
+
+    var group = U.el('div', 'segmented segmented-tight');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Chapter presets');
+    NG.selection.PRESETS.forEach(function (preset) {
+      var btn = U.el('button', 'segbtn segbtn-sm' + (active === preset.id ? ' is-active' : ''));
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', active === preset.id ? 'true' : 'false');
+      btn.appendChild(U.el('span', 'segbtn-name', preset.name));
+      btn.appendChild(U.el('span', 'segbtn-hint', preset.hint));
+      btn.addEventListener('click', function () {
+        NG.selection.applyPreset(preset.id);
+        NG.audio.select();
+        if (onChange) onChange();
+      });
+      group.appendChild(btn);
+    });
+
+    var pick = U.el('button', 'segbtn segbtn-sm segbtn-link');
+    pick.type = 'button';
+    pick.appendChild(U.el('span', 'segbtn-name', 'Choose…'));
+    pick.appendChild(U.el('span', 'segbtn-hint', 'Pick chapters one by one'));
+    pick.addEventListener('click', function () {
+      UI.go('map');
+    });
+    group.appendChild(pick);
+
+    wrap.appendChild(group);
+    return wrap;
+  }
+
   function modeCard(cfg) {
     var card = U.el('button', 'modecard modecard-' + cfg.key);
     card.type = 'button';
@@ -173,9 +208,17 @@
     card.appendChild(U.el('div', 'modecard-body', cfg.body));
     var foot = U.el('div', 'modecard-foot');
     foot.appendChild(U.el('span', 'modecard-meta', cfg.meta));
-    foot.appendChild(U.el('span', 'modecard-go', 'PLAY →'));
+    foot.appendChild(U.el('span', 'modecard-go', cfg.disabled ? '' : 'PLAY →'));
     card.appendChild(foot);
-    card.addEventListener('click', cfg.onClick);
+    if (cfg.disabled) {
+      // Say why rather than just greying it out: a dead button with no reason
+      // reads as a bug.
+      card.classList.add('is-disabled');
+      card.disabled = true;
+      card.appendChild(U.el('div', 'modecard-block', cfg.disabled));
+    } else {
+      card.addEventListener('click', cfg.onClick);
+    }
     return card;
   }
 
@@ -201,7 +244,10 @@
   function screenWard(host) {
     var items = NG.deck.all();
     var sch = schedule();
-    var due = NG.srs.dueCount(items);
+    // Due counts follow the chapters in play, so the number on the ward is the
+    // number the Start-rounds button will actually serve.
+    var scoped = NG.deck.pool({ days: NG.selection.daysOrNull() });
+    var due = NG.srs.dueCount(scoped);
     var mastery = NG.srs.overallMastery(items);
     var profile = S.get();
     var todayInfo = null;
@@ -286,23 +332,40 @@
     strip.appendChild(U.el('span', 'duestrip-dot' + (due.due > 0 ? ' is-hot' : '')));
     strip.appendChild(U.el('span', 'duestrip-text', dueText));
     strip.appendChild(
-      U.el('span', 'duestrip-sub', U.plural(due.fresh, 'card') + ' never seen')
+      U.el(
+        'span',
+        'duestrip-sub',
+        U.plural(due.fresh, 'card') +
+          ' never seen' +
+          (NG.selection.isAll() ? '' : '  ·  within the chapters in play')
+      )
     );
     var roundsBtn = U.el('button', 'btn btn-primary btn-sm', 'Start rounds');
     roundsBtn.type = 'button';
+    roundsBtn.disabled = NG.selection.count() === 0;
     roundsBtn.addEventListener('click', function () {
-      launch('rounds', {});
+      launch('rounds', { days: NG.selection.daysOrNull() });
     });
     strip.appendChild(roundsBtn);
     page.appendChild(strip);
 
-    page.appendChild(
-      paceControl(function () {
-        UI.go('ward');
-      })
-    );
+    var setup = U.el('section', 'setup');
+    setup.appendChild(chapterControl(function () {
+      UI.go('ward');
+    }));
+    setup.appendChild(paceControl(function () {
+      UI.go('ward');
+    }));
+    page.appendChild(setup);
 
-    // modes
+    // modes, scoped to the chapters in play
+    var chapters = NG.selection.daysOrNull();
+    var sel = NG.selection.stats();
+    var scope = NG.selection.isAll()
+      ? 'all 36 days'
+      : U.plural(sel.chapters, 'chapter') + ' selected';
+    var noneSelected = sel.chapters === 0 ? 'Select at least one chapter to play.' : null;
+
     var grid = U.el('div', 'modegrid');
     grid.appendChild(
       modeCard({
@@ -312,9 +375,10 @@
         title: 'Triage Rush',
         body:
           'Cases queue up and the one at the front is on the clock. Answer it before it reaches the crash line. Later waves stack more cases at once, combos multiply, and a full adrenaline meter buys slow motion.',
-        meta: 'Keys 1-4  ·  3 lives  ·  all 36 days',
+        meta: 'Keys 1-4  ·  3 lives  ·  ' + scope,
+        disabled: noneSelected,
         onClick: function () {
-          launch('triage', {});
+          launch('triage', { days: chapters });
         }
       })
     );
@@ -326,9 +390,18 @@
         title: 'Lesion Lock',
         body:
           'A finding appears. Click where the lesion is on the neuraxis before the clock drains. Locking in under two seconds pays a bonus.',
-        meta: 'Mouse or touch  ·  20 cases  ·  17 sites',
+        meta: 'Mouse or touch  ·  ' + sel.mappable + ' localisable  ·  17 sites',
+        // Only a subset of the guide states a localisation outright, so a
+        // narrow chapter set can genuinely contain none.
+        disabled:
+          noneSelected ||
+          (sel.mappable < 5
+            ? 'The selected chapters have ' +
+              (sel.mappable ? 'only ' + sel.mappable : 'no') +
+              ' localisation questions. Add more chapters to play this mode.'
+            : null),
         onClick: function () {
-          launch('lesion', {});
+          launch('lesion', { days: chapters });
         }
       })
     );
@@ -344,7 +417,9 @@
         title: 'Code Neuro',
         body:
           'Eight deteriorating patients from the guide\'s emergency chapters. Vitals fall in real time while you work the management sequence.',
-        meta: '10 steps  ·  the patient can die',
+        // Each emergency is defined by its own chapters; filtering them would
+        // change what the encounter is.
+        meta: '12 steps  ·  own chapters  ·  the patient can die',
         onClick: function () {
           UI.go('bosses');
         }
@@ -358,9 +433,10 @@
         title: 'Daily Rounds',
         body:
           'The spaced-repetition queue, interleaved across chapters. Anything you miss comes back before the session ends. No timer, no lives.',
-        meta: 'Self-paced  ·  scheduler-driven',
+        meta: 'Self-paced  ·  ' + scope,
+        disabled: noneSelected,
         onClick: function () {
-          launch('rounds', {});
+          launch('rounds', { days: chapters });
         }
       })
     );
@@ -413,7 +489,7 @@
 
   function screenMap(host) {
     host.appendChild(topBar('map'));
-    var page = U.el('div', 'page');
+    var page = U.el('div', 'page page-map');
     var sch = schedule();
     var mastery = NG.srs.dayMastery(NG.deck.all());
 
@@ -422,37 +498,149 @@
       U.el(
         'p',
         'page-sub',
-        'Every chapter of the teaching guide, with how much of it you would currently recall. Nothing is locked - the calendar marks where the schedule says you are, and you can drill any chapter at any time.'
+        'Every chapter of the teaching guide, with how much of it you would currently recall. Tick the chapters you want in play and every mode draws from just those; tap a chapter to open it. Nothing is locked - the calendar only marks where the schedule says you are.'
       )
     );
+
+    // Presets, so the common selections are one tap rather than 36.
+    var presetRow = U.el('div', 'segmented segmented-tight preset-row');
+    presetRow.setAttribute('role', 'group');
+    presetRow.setAttribute('aria-label', 'Chapter presets');
+    var activePreset = NG.selection.activePreset();
+    NG.selection.PRESETS.forEach(function (preset) {
+      var btn = U.el(
+        'button',
+        'segbtn segbtn-sm' + (activePreset === preset.id ? ' is-active' : '')
+      );
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', activePreset === preset.id ? 'true' : 'false');
+      btn.appendChild(U.el('span', 'segbtn-name', preset.name));
+      btn.appendChild(U.el('span', 'segbtn-hint', preset.hint));
+      btn.addEventListener('click', function () {
+        NG.selection.applyPreset(preset.id);
+        NG.audio.select();
+        UI.go('map');
+      });
+      presetRow.appendChild(btn);
+    });
+    var clearBtn = U.el('button', 'segbtn segbtn-sm');
+    clearBtn.type = 'button';
+    clearBtn.appendChild(U.el('span', 'segbtn-name', 'Clear'));
+    clearBtn.appendChild(U.el('span', 'segbtn-hint', 'Start from nothing'));
+    clearBtn.addEventListener('click', function () {
+      NG.selection.set([]);
+      NG.audio.select();
+      UI.go('map');
+    });
+    presetRow.appendChild(clearBtn);
+    page.appendChild(presetRow);
 
     var grid = U.el('div', 'daygrid');
     NG.data.days.forEach(function (day) {
       var m = mastery[day.d] || { mastery: 0, seen: 0, total: 0 };
-      var cell = U.el('button', 'daycell');
-      cell.type = 'button';
+      var cell = U.el('div', 'daycell');
       if (day.d === sch.todayDay) cell.classList.add('is-today');
+      if (NG.selection.has(day.d)) cell.classList.add('is-picked');
       if (m.mastery >= 0.75) cell.classList.add('is-strong');
       else if (m.mastery >= 0.4) cell.classList.add('is-mid');
       else if (m.seen > 0) cell.classList.add('is-weak');
-
       cell.style.setProperty('--m', Math.round(m.mastery * 100) + '%');
-      var num = U.el('span', 'daycell-num', U.pad2(day.d));
-      var title = U.el('span', 'daycell-title', day.title);
+
+      // The tick is its own control so the rest of the cell can still open the
+      // chapter - selecting and reading are different intents.
+      var pick = U.el('label', 'daycell-pick');
+      var box = U.el('input');
+      box.type = 'checkbox';
+      box.checked = NG.selection.has(day.d);
+      box.setAttribute(
+        'aria-label',
+        'Include day ' + day.d + ', ' + day.title + ', in the challenge'
+      );
+      box.addEventListener('change', function () {
+        NG.selection.toggle(day.d);
+        cell.classList.toggle('is-picked', box.checked);
+        NG.audio.blip();
+        refreshBar();
+      });
+      pick.appendChild(box);
+
+      var open = U.el('button', 'daycell-open');
+      open.type = 'button';
+      var head = U.el('span', 'daycell-head');
+      head.appendChild(U.el('span', 'daycell-num', U.pad2(day.d)));
+      if (day.d === sch.todayDay) head.appendChild(U.el('span', 'daycell-flag', 'TODAY'));
+      open.appendChild(head);
+      open.appendChild(U.el('span', 'daycell-title', day.title));
       var meter = U.el('span', 'daycell-meter');
       var fill = U.el('span', 'daycell-fill');
       fill.style.width = Math.round(m.mastery * 100) + '%';
       meter.appendChild(fill);
-      cell.appendChild(num);
-      cell.appendChild(title);
-      cell.appendChild(meter);
-      if (day.d === sch.todayDay) cell.appendChild(U.el('span', 'daycell-flag', 'TODAY'));
-      cell.addEventListener('click', function () {
+      open.appendChild(meter);
+      open.addEventListener('click', function () {
         UI.go('day', { day: day.d });
       });
+
+      cell.appendChild(open);
+      cell.appendChild(pick);
       grid.appendChild(cell);
     });
     page.appendChild(grid);
+
+    // Sticky summary: what is selected, and play it without going back.
+    var bar = U.el('div', 'pickbar');
+    var barText = U.el('div', 'pickbar-text');
+    var barActions = U.el('div', 'pickbar-actions');
+    var playTriage = U.el('button', 'btn btn-primary btn-sm', 'Triage Rush');
+    playTriage.type = 'button';
+    playTriage.addEventListener('click', function () {
+      launch('triage', { days: NG.selection.daysOrNull() });
+    });
+    var playLesion = U.el('button', 'btn btn-sm', 'Lesion Lock');
+    playLesion.type = 'button';
+    playLesion.addEventListener('click', function () {
+      launch('lesion', { days: NG.selection.daysOrNull() });
+    });
+    var playRounds = U.el('button', 'btn btn-sm', 'Drill');
+    playRounds.type = 'button';
+    playRounds.addEventListener('click', function () {
+      launch('rounds', { days: NG.selection.daysOrNull() });
+    });
+    barActions.appendChild(playTriage);
+    barActions.appendChild(playLesion);
+    barActions.appendChild(playRounds);
+    bar.appendChild(barText);
+    bar.appendChild(barActions);
+    page.appendChild(bar);
+
+    function refreshBar() {
+      var stats = NG.selection.stats();
+      U.clear(barText);
+      barText.appendChild(
+        U.el(
+          'span',
+          'pickbar-count',
+          stats.chapters + '/' + stats.total + (stats.chapters === 1 ? ' chapter' : ' chapters')
+        )
+      );
+      barText.appendChild(
+        U.el(
+          'span',
+          'pickbar-sub',
+          stats.chapters
+            ? U.commas(stats.items) + ' questions  ·  ' + stats.mappable + ' localisable'
+            : 'Tick at least one chapter'
+        )
+      );
+      playTriage.disabled = !stats.chapters;
+      playRounds.disabled = !stats.chapters;
+      playLesion.disabled = stats.mappable < 5;
+      playLesion.title =
+        stats.mappable < 5
+          ? 'Needs at least 5 localisation questions; this selection has ' + stats.mappable
+          : '';
+    }
+    refreshBar();
+
     host.appendChild(page);
   }
 

@@ -66,7 +66,7 @@ blueprint code, and the scheduler surfaces what you are worst at.
 | **Learning opportunities** | 0.543 → usefulness | Every answer reveals the reasoning and names the day and chapter it came from. Per-chapter recall on the 36-day map, ABPN blueprint coverage on Progress, a weakest-chapters list on the ward, and board pearls between rounds blocks. |
 | **Hedonic value** | 0.431 → intention | Real-time descent and crash line, combo multipliers, particles, screen shake, procedural monitor audio, the adrenaline meter and its slow-motion Code Neuro window, deteriorating boss vitals. |
 | **Enjoyment** | 0.355 → intention | Difficulty tracks live performance: the item drawer eases its tier band toward your last eight answers, so a struggling player gets snap decisions and a hot player gets long reasoning cases. |
-| **Usefulness** | 0.355 → intention | Content is the actual exam blueprint, tagged by ABPN Dimension-1 code. The ward opens on the chapter the 36-day schedule says is today and counts down to the exam date. |
+| **Usefulness** | 0.355 → intention | Content is the actual exam blueprint, tagged by ABPN Dimension-1 code. The ward opens on the chapter the 36-day schedule says is today and counts down to the exam date. Chapter selection scopes every run to what you are actually revising, with presets for today, this week, your weakest six, and everything untouched. |
 | **Attitude** | 0.466 → intention | One coherent identity — the clinical-monitor aesthetic, the on-call framing, ranks from Sub-Intern to Neurologist — rather than generic badges stapled to a quiz. |
 | **Socialness** | 0.472 → usefulness | Exportable profile codes that can be carried between browsers or handed to someone studying the same guide. Deliberately offline: an account system would cost more ease of use than the socialness is worth. |
 
@@ -98,6 +98,11 @@ scheduler, so arcade play and formal review update one shared memory model.
 rather than serving one chapter in a block, and the Triage Rush drawer penalises
 candidates from a day it has served recently. Blocked practice feels more fluent and
 retains worse.
+
+This is also why chapter selection is a *scope*, not a playlist. Narrowing to six
+chapters still interleaves within those six rather than marching through them in
+order — you get the focus you asked for without losing the mixing that makes the
+discriminations stick.
 
 **Desirable difficulty.** The tier band follows performance rather than staying
 fixed, and Lesion Lock tightens its timer as your streak grows — staying hot has to

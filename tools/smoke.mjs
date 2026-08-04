@@ -307,6 +307,148 @@ if (await page.locator('.btn-quit').count()) {
   await page.waitForTimeout(400);
 }
 
+/* ---- chapter selection ---------------------------------------------------
+   The point of the feature is that a run contains only the chapters you picked,
+   so assert exactly that: pick two, play, and check every question served came
+   from one of them. */
+await page.click('.brand');
+await page.waitForTimeout(300);
+await page.click('.navbtn:text-is("36 Days")');
+await page.waitForTimeout(300);
+
+const cellCount = await page.locator('.daycell').count();
+const boxCount = await page.locator('.daycell-pick input').count();
+if (boxCount !== cellCount) {
+  problems.push(`chapter picker: ${boxCount} checkboxes for ${cellCount} chapters`);
+}
+
+// Clear, then tick days 3 and 4 (0-indexed 2 and 3).
+await page.click('.segbtn:has-text("Clear")');
+await page.waitForTimeout(250);
+const clearedCount = await page.evaluate(() => window.NG.selection.count());
+if (clearedCount !== 0) problems.push('Clear left ' + clearedCount + ' chapters selected');
+const clearedBar = await page.textContent('.pickbar-sub');
+if (!/at least one/i.test(clearedBar || '')) {
+  problems.push('pickbar did not prompt after clearing: ' + clearedBar);
+}
+
+await page.locator('.daycell-pick input').nth(2).check();
+await page.locator('.daycell-pick input').nth(3).check();
+await page.waitForTimeout(250);
+const picked = await page.evaluate(() => window.NG.selection.get());
+log('chapter picker: selected ' + JSON.stringify(picked));
+if (picked.length !== 2) problems.push('expected 2 chapters, got ' + JSON.stringify(picked));
+
+const pickbar = await page.textContent('.pickbar-count');
+if (!/2\s*\/\s*36/.test(pickbar || '')) {
+  problems.push('pickbar count wrong: ' + pickbar);
+}
+
+// Selection must survive a reload - it is stored on the profile.
+await page.reload({ waitUntil: 'load' });
+await page.waitForTimeout(500);
+const afterReloadSel = await page.evaluate(() => window.NG.selection.get());
+if (JSON.stringify(afterReloadSel) !== JSON.stringify(picked)) {
+  problems.push(
+    `selection lost on reload: ${JSON.stringify(picked)} -> ${JSON.stringify(afterReloadSel)}`
+  );
+}
+log('chapter selection survived reload: ' + JSON.stringify(afterReloadSel));
+
+// Now play, and check every question came from the selected chapters.
+await page.click('.modecard-triage');
+await page.waitForTimeout(1400);
+const servedDays = new Set();
+for (let i = 0; i < 10; i++) {
+  const tag = await page.evaluate(() => {
+    const el = document.querySelector('.qpanel-meta .tag-day');
+    return el ? el.textContent : null;
+  });
+  if (tag) servedDays.add(tag.replace(/[^0-9]/g, ''));
+  await answerPanel(page, { correct: true });
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(260);
+  if (await page.locator('.page-results').count()) break;
+}
+const servedList = [...servedDays].map(Number).sort((a, b) => a - b);
+log('triage served chapters: ' + JSON.stringify(servedList));
+if (!servedList.length) {
+  problems.push('scoped triage served no identifiable chapters');
+}
+const strayDays = servedList.filter((d) => !picked.includes(d));
+if (strayDays.length) {
+  problems.push(
+    `chapter filter leaked: served days ${JSON.stringify(strayDays)} outside selection ${JSON.stringify(picked)}`
+  );
+}
+if (await page.locator('.btn-quit').count()) {
+  await page.click('.btn-quit');
+  await page.waitForTimeout(400);
+}
+await shot(page, 'chapters');
+
+/* Not every chapter states a localisation outright, so a narrow selection can
+   contain none. Force that case with the leanest chapter there is and check the
+   mode refuses to start rather than opening an empty run. */
+const leanest = await page.evaluate(() => {
+  const byDay = {};
+  window.NG.deck.all().forEach((it) => {
+    byDay[it.d] = byDay[it.d] || 0;
+    if (it.node) byDay[it.d]++;
+  });
+  return Object.keys(byDay)
+    .map(Number)
+    .sort((a, b) => byDay[a] - byDay[b])[0];
+});
+await page.evaluate((d) => window.NG.selection.set([d]), leanest);
+await page.click('.brand');
+await page.waitForTimeout(350);
+const lesionBlocked = await page.evaluate(() => {
+  const card = document.querySelector('.modecard-lesion');
+  return {
+    disabled: !!card && card.disabled,
+    reason: card ? (card.querySelector('.modecard-block') || {}).textContent || '' : '',
+    mappable: window.NG.selection.stats().mappable
+  };
+});
+log(
+  `lesion on leanest chapter (day ${leanest}, ${lesionBlocked.mappable} localisable): ` +
+    `disabled=${lesionBlocked.disabled}`
+);
+if (lesionBlocked.mappable >= 5) {
+  problems.push('expected a chapter with <5 localisation questions to test the guard');
+} else {
+  if (!lesionBlocked.disabled) {
+    problems.push(
+      'Lesion Lock offered with only ' + lesionBlocked.mappable + ' localisation questions'
+    );
+  }
+  if (!/localisation/i.test(lesionBlocked.reason)) {
+    problems.push('Lesion Lock disabled without explaining why: ' + lesionBlocked.reason);
+  }
+  // Triage must still be playable on the same narrow selection.
+  const triageStillOk = await page.evaluate(
+    () => !document.querySelector('.modecard-triage').disabled
+  );
+  if (!triageStillOk) problems.push('Triage Rush wrongly disabled on a valid one-chapter set');
+}
+
+// Presets, then back to the whole guide for the remaining checks.
+for (const preset of ['Today', 'This week', 'Weakest 6', 'Never seen']) {
+  await page.click(`.setuprow .segbtn:has-text("${preset}")`);
+  await page.waitForTimeout(220);
+  const n = await page.evaluate(() => window.NG.selection.count());
+  if (!n) problems.push(`preset "${preset}" selected nothing`);
+}
+await page.click('.setuprow .segbtn:has-text("All 36")');
+await page.waitForTimeout(250);
+const allBack = await page.evaluate(() => ({
+  count: window.NG.selection.count(),
+  isAll: window.NG.selection.isAll()
+}));
+log('presets ok; back to all: ' + allBack.count + ' chapters');
+if (!allBack.isAll) problems.push('"All 36" preset did not restore the full set');
+
 // ---- LESION LOCK ----------------------------------------------------
 await page.click('.brand');
 await page.waitForTimeout(300);

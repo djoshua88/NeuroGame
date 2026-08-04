@@ -56,17 +56,43 @@ window at once. Measured end to end in a real browser, a Standard question stays
 answerable for about 5–13 seconds depending on its length; Relaxed is half again
 as long.
 
-## What it knows about your studying
+## Choosing what you get drilled on
+
+You rarely want all 36 chapters at once. **Chapters in play** on the ward scopes
+every run, with one-tap presets:
+
+| Preset | What it selects |
+| --- | --- |
+| **All 36** | The whole guide |
+| **Today** | The chapter the 36-day calendar says you are on |
+| **This week** | Today and the six days around it |
+| **Weakest 6** | The six chapters with the lowest current recall |
+| **Never seen** | Chapters you have not touched yet |
+
+For anything else, the **36 Days** map is the picker — tick chapters directly on
+the grid that already shows your recall per chapter, and a sticky bar keeps a
+running count of chapters, questions and localisable questions with buttons to
+play the selection straight away. The choice persists, so you set it once and
+every later run respects it.
+
+![the 36-day chapter map, doubling as the chapter picker](docs/media/chapter-map.png)
+
+Two deliberate exceptions:
+
+- **Code Neuro ignores the filter.** Each emergency is defined by its own
+  chapters; intersecting a boss with a chapter selection would either empty it
+  or quietly change what the encounter is.
+- **Lesion Lock refuses narrow selections.** Only part of the guide states a
+  localisation outright, so a one-chapter set can contain none. Rather than
+  opening an empty run, the mode disables itself and says how many localisation
+  questions the selection actually has.
 
 The guide is a dated 36-day plan (3 Aug – 7 Sep 2026, exam 8–9 Sep). The game
-reads those dates, so the ward screen opens on the chapter you are actually
-scheduled for and counts down to the exam. Nothing is locked — you can drill any
-of the 36 chapters at any time, and the **36 Days** map shows how much of each one
-you would currently recall.
+reads those dates, so the ward opens on the chapter you are scheduled for and
+counts down to the exam. Nothing is ever locked — the calendar only marks where
+the schedule says you are.
 
-![the 36-day chapter map](docs/media/chapter-map.png)
-
-**Progress** breaks the same number down by ABPN Dimension-1 blueprint code, so
+**Progress** breaks recall down by ABPN Dimension-1 blueprint code, so
 "I am weak on 22n spinal cord disease" is a thing you can see rather than guess.
 
 ## Where the questions come from
@@ -119,7 +145,8 @@ the page skeleton stripped, for dropping into a host that supplies its own
 `<head>`/`<body>`.
 
 `make test` drives a real browser: it plays each mode, checks the canvases are
-actually painted, verifies the profile survives a reload, measures how long
+actually painted, verifies the profile and chapter selection survive a reload,
+confirms a scoped run serves *only* the selected chapters, measures how long
 questions actually stay answerable (failing below a five-second floor), and fails
 on any console error or layout overflow.
 
@@ -138,7 +165,7 @@ desirable difficulty).
 index.html            unbundled entry point
 neurogame.html        single-file build (generated)
 content/              generated curriculum + game data
-js/                   engine (util, store, srs, pace, audio, fx, deck, neuraxis, hud, quizpanel, ui)
+js/                   engine (util, store, srs, pace, selection, audio, fx, deck, neuraxis, hud, quizpanel, ui)
 js/modes/             triage, lesion, boss, rounds
 css/neurogame.css     the whole stylesheet
 tools/                parse_guide.py, build_items.py, bundle.py, smoke.mjs
