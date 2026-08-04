@@ -92,11 +92,15 @@ two right answers.
 ## Build and test
 
 ```bash
-make            # parse the .docx, generate items, produce neurogame.html
-make test       # headless play-through of all four modes (Playwright)
-make shots      # same, writing screenshots to docs/shots/
+make             # parse the .docx, generate items, produce neurogame.html
+make test        # headless play-through of all four modes (Playwright)
+make shots       # same, writing screenshots to docs/shots/
 make test-bundle # verify the single-file build too
 ```
+
+`make bundle` also writes `build/neurogame-artifact.html` — the same game with
+the page skeleton stripped, for dropping into a host that supplies its own
+`<head>`/`<body>`.
 
 `make test` drives a real browser: it plays each mode, checks the canvases are
 actually painted, verifies the profile survives a reload, and fails on any console
