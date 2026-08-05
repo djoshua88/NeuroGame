@@ -94,9 +94,82 @@ log(
 await shot(page, 'ward');
 
 // ---- ward -----------------------------------------------------------
-const heroTitle = await page.textContent('.hero-title');
-if (!heroTitle || heroTitle.length < 5) problems.push('hero title empty');
-log('ward hero: ' + heroTitle);
+const chapterLine = await page.textContent('.atlas-chapter');
+if (!chapterLine || chapterLine.length < 5) problems.push('atlas chapter line empty');
+log('ward atlas: ' + chapterLine);
+
+// The home screen is artwork; if the plate does not render there is no screen.
+await page.waitForTimeout(400);
+const atlasPainted = await page.evaluate(() => {
+  const c = document.querySelector('.atlas-canvas');
+  if (!c) return { ok: false, why: 'no canvas' };
+  const ctx = c.getContext('2d');
+  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+  let lit = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 8) lit++;
+  return { ok: lit > 2000, lit, total: d.length / 4 };
+});
+if (!atlasPainted.ok) {
+  problems.push('atlas artwork did not render: ' + JSON.stringify(atlasPainted));
+}
+log('atlas painted: ' + atlasPainted.lit + ' lit pixels');
+
+/* Each mode is a numbered callout on the plate. A callout has to be *on* the
+   anatomy - not merely inside the box - so this samples the canvas under each
+   lamp and fails if it is pointing at empty background. Editing the drawing
+   without moving the sites is exactly how that breaks. */
+const modePlacement = await page.evaluate(() => {
+  const plate = document.querySelector('.atlas-plate').getBoundingClientRect();
+  const canvas = document.querySelector('.atlas-canvas');
+  const ctx = canvas.getContext('2d');
+  const sx = canvas.width / plate.width;
+  const sy = canvas.height / plate.height;
+  return Array.from(document.querySelectorAll('.modepin')).map((el) => {
+    const r = el.getBoundingClientRect();
+    const cx = Math.round((r.left + r.width / 2 - plate.left) * sx);
+    const cy = Math.round((r.top + r.height / 2 - plate.top) * sy);
+    const half = Math.round(28 * sx);
+    const x = Math.max(0, cx - half);
+    const y = Math.max(0, cy - half);
+    const w = Math.min(canvas.width - x, half * 2);
+    const h = Math.min(canvas.height - y, half * 2);
+    let ink = 0;
+    if (w > 0 && h > 0) {
+      const d = ctx.getImageData(x, y, w, h).data;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 8) ink++;
+    }
+    return {
+      cls: el.className,
+      label: el.getAttribute('aria-label'),
+      inside:
+        r.left >= plate.left - 4 && r.right <= plate.right + 4 &&
+        r.top >= plate.top - 4 && r.bottom <= plate.bottom + 4,
+      onAnatomy: ink > (w * h) / 4
+    };
+  });
+});
+const strayModes = modePlacement.filter((m) => !m.inside);
+const floatingModes = modePlacement.filter((m) => !m.onAnatomy);
+if (modePlacement.length !== 4) {
+  problems.push('expected 4 mode callouts, found ' + modePlacement.length);
+}
+if (strayModes.length) {
+  problems.push('mode callouts outside the plate: ' + strayModes.map((m) => m.label).join(', '));
+}
+if (floatingModes.length) {
+  problems.push(
+    'mode callouts not on the anatomy: ' + floatingModes.map((m) => m.label).join(', ')
+  );
+}
+log(
+  'mode callouts: ' + modePlacement.length +
+    ', on the anatomy: ' + (modePlacement.length - floatingModes.length)
+);
+
+// Every mode in the legend must be reachable and named.
+const legend = await page.$$eval('.modeentry-title', (els) => els.map((e) => e.textContent));
+if (legend.length !== 4) problems.push('expected 4 legend entries, found ' + legend.length);
+log('legend: ' + legend.join(' / '));
 
 // ---- navigation -----------------------------------------------------
 for (const [label, sel] of [
@@ -177,7 +250,7 @@ await page.reload({ waitUntil: 'load' });
 await page.waitForTimeout(500);
 
 // ---- TRIAGE RUSH ----------------------------------------------------
-await page.click('.modecard-triage');
+await page.click('.modeentry-triage');
 await page.waitForTimeout(1400);
 if (!(await page.locator('.mode-triage').count())) problems.push('triage did not start');
 let triageAnswered = 0;
@@ -280,7 +353,7 @@ await shot(page, 'results');
    three lives and ends the run, which is exactly the behaviour under test. */
 await page.click('.brand');
 await page.waitForTimeout(300);
-await page.click('.modecard-triage');
+await page.click('.modeentry-triage');
 await page.waitForTimeout(1400);
 
 const thinkWindows = await measureThinkWindows(page, 3);
@@ -356,7 +429,7 @@ if (JSON.stringify(afterReloadSel) !== JSON.stringify(picked)) {
 log('chapter selection survived reload: ' + JSON.stringify(afterReloadSel));
 
 // Now play, and check every question came from the selected chapters.
-await page.click('.modecard-triage');
+await page.click('.modeentry-triage');
 await page.waitForTimeout(1400);
 const servedDays = new Set();
 for (let i = 0; i < 10; i++) {
@@ -404,10 +477,10 @@ await page.evaluate((d) => window.NG.selection.set([d]), leanest);
 await page.click('.brand');
 await page.waitForTimeout(350);
 const lesionBlocked = await page.evaluate(() => {
-  const card = document.querySelector('.modecard-lesion');
+  const card = document.querySelector('.modeentry-lesion');
   return {
     disabled: !!card && card.disabled,
-    reason: card ? (card.querySelector('.modecard-block') || {}).textContent || '' : '',
+    reason: card ? (card.querySelector('.modeentry-block') || {}).textContent || '' : '',
     mappable: window.NG.selection.stats().mappable
   };
 });
@@ -428,7 +501,7 @@ if (lesionBlocked.mappable >= 5) {
   }
   // Triage must still be playable on the same narrow selection.
   const triageStillOk = await page.evaluate(
-    () => !document.querySelector('.modecard-triage').disabled
+    () => !document.querySelector('.modeentry-triage').disabled
   );
   if (!triageStillOk) problems.push('Triage Rush wrongly disabled on a valid one-chapter set');
 }
@@ -452,7 +525,7 @@ if (!allBack.isAll) problems.push('"All 36" preset did not restore the full set'
 // ---- LESION LOCK ----------------------------------------------------
 await page.click('.brand');
 await page.waitForTimeout(300);
-await page.click('.modecard-lesion');
+await page.click('.modeentry-lesion');
 await page.waitForTimeout(1500);
 if (!(await page.locator('.mode-lesion').count())) problems.push('lesion did not start');
 
@@ -532,7 +605,7 @@ if (await page.locator('.btn-quit').count()) {
 // ---- ROUNDS ---------------------------------------------------------
 await page.click('.brand');
 await page.waitForTimeout(300);
-await page.click('.modecard-rounds');
+await page.click('.modeentry-rounds');
 await page.waitForTimeout(900);
 if (!(await page.locator('.mode-rounds').count())) problems.push('rounds did not start');
 let roundsAnswered = 0;
@@ -596,7 +669,7 @@ const overflow = await mobile.evaluate(
 );
 if (overflow > 2) problems.push('mobile horizontal overflow: ' + overflow + 'px');
 log('mobile overflow: ' + overflow + 'px');
-await mobile.click('.modecard-triage');
+await mobile.click('.modeentry-triage');
 await mobile.waitForTimeout(1600);
 if (!(await mobile.locator('.mode-triage').count())) problems.push('triage broken on mobile');
 if (wantShots) await mobile.screenshot({ path: join(shotDir, '90-mobile.png') });

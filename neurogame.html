@@ -255,139 +255,218 @@ button { font: inherit; color: inherit; }
 .plate::before { left: 8px; }
 .plate::after { right: 8px; }
 
-/* ------------------------------------------------------------------- bench */
+/* ------------------------------------------------------------- the atlas */
 
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 26px;
-  align-items: stretch;
+/* An anatomical plate with a numbered legend beside it - the layout a real
+   plate has always used, and it is here for a structural reason rather than a
+   decorative one.
+
+   The first version floated the four mode cards directly on the anatomy at
+   hand-picked coordinates. It looked like an idea and photographed like a
+   collision: the cards covered the drawing, their text ran into the chapter
+   title, and every viewport width broke it somewhere new. Callouts on the
+   plate and their text in a legend cannot collide by construction, the drawing
+   gets to be seen, and the modes get room to be read. */
+.atlas { margin: 0 0 26px; }
+
+.atlas-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
   margin-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
 }
-
-/* The CRT: an amber-phosphor readout recessed into the chassis. */
-.hero-main {
-  position: relative;
-  padding: clamp(20px, 3vw, 30px);
-  border-radius: 8px;
-  background:
-    radial-gradient(115% 130% at 50% 0%, #1d2b28 0%, #0c1413 75%),
-    var(--enamel-lo);
-  border: 1px solid var(--enamel-edge);
-  box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.6) inset,
-    0 0 0 6px var(--enamel-hi),
-    0 0 0 7px var(--enamel-edge),
-    var(--shadow-panel);
-  overflow: hidden;
-}
-/* Scanlines, faint enough to be texture rather than novelty. */
-.hero-main::after {
-  content: "";
-  position: absolute; inset: 0;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.14) 0px, rgba(0, 0, 0, 0.14) 1px,
-    transparent 1px, transparent 3px
-  );
-  pointer-events: none;
-  opacity: 0.5;
-}
-.hero-kicker { color: var(--amber); margin-bottom: 12px; }
-.hero-kicker::before {
-  content: "";
-  display: inline-block;
-  width: 7px; height: 7px;
-  border-radius: 50%;
-  background: var(--amber);
-  box-shadow: 0 0 7px var(--amber-glow);
-  margin-right: 8px;
-  vertical-align: 1px;
-  animation: lamp 2.6s ease-in-out infinite;
-}
-@keyframes lamp { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-
-.hero-title {
-  font-size: clamp(23px, 3.5vw, 35px);
-  margin: 0 0 16px;
-  line-height: 1.14;
-  letter-spacing: -0.015em;
+.atlas-today { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.atlas-day {
+  font-family: var(--legend);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: var(--legend-track);
+  text-transform: uppercase;
   color: var(--amber);
-  text-shadow: 0 0 18px rgba(255, 171, 46, 0.28);
+}
+/* The chapter you are on is the headline. A repeated wordmark is decoration;
+   this is the one thing on the screen that changes daily. */
+.atlas-chapter {
+  font-size: clamp(20px, 2.1vw, 27px);
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  color: var(--bone);
+  max-width: 34ch;
   text-wrap: balance;
 }
-.hero-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
-.hero-streak { display: flex; align-items: baseline; gap: 11px; flex-wrap: wrap; }
-.hero-streak-num {
-  font: 800 30px/1 var(--readout);
+.atlas-countdown { text-align: right; flex: 0 0 auto; }
+.atlas-countdown-num {
+  display: block;
+  font: 800 clamp(38px, 5.4vw, 62px)/0.85 var(--readout);
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 34px rgba(255, 171, 46, 0.35);
+}
+.atlas-countdown-label {
+  display: block;
+  font-family: var(--legend);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: var(--legend-track);
+  text-transform: uppercase;
+  color: var(--bone-faint);
+  margin-top: 7px;
+}
+
+.atlas-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(288px, 31%, 372px);
+  gap: clamp(16px, 3vw, 40px);
+  align-items: start;
+}
+
+/* Exactly the drawing's own aspect, so the canvas never letterboxes and a
+   callout placed at a percentage lands on the anatomy it names. */
+.atlas-plate { position: relative; aspect-ratio: 790 / 598; }
+.atlas-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ------------------------------------------------------ callouts and legend */
+
+.modegrid { position: absolute; inset: 0; z-index: 2; }
+
+/* The callout: a lamp let into the anatomy, carrying only its number. */
+.modepin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 40px; height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #22322f 0%, #0b1211 72%);
   color: var(--bone);
+  font: 800 15px/1 var(--readout);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 1px var(--copper-lo),
+    0 0 0 5px rgba(11, 18, 17, 0.9),
+    0 6px 18px rgba(0, 0, 0, 0.6);
+  transition: transform 0.16s cubic-bezier(0.2, 1.3, 0.4, 1), box-shadow 0.16s ease;
+}
+.modepin::before {
+  content: "";
+  position: absolute;
+  inset: -11px;
+  border-radius: 50%;
+  border: 1px solid rgba(192, 130, 74, 0.34);
+  opacity: 0;
+  transform: scale(0.82);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.modepin.is-live { transform: translate(-50%, -50%) scale(1.14); }
+.modepin.is-live::before { opacity: 1; transform: scale(1); }
+.modepin:active { transform: translate(-50%, -50%) scale(0.97); }
+
+.modelegend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: rgba(11, 18, 17, 0.55);
+  overflow: hidden;
+}
+.modelegend > li + li { border-top: 1px solid var(--rule); }
+
+.modeentry {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 3px 13px;
+  width: 100%;
+  padding: 15px 16px 16px;
+  border: 0;
+  background: none;
+  color: var(--bone);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.modeentry:hover, .modeentry.is-live { background: rgba(255, 255, 255, 0.035); }
+.modeentry-num {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--copper-lo);
+  font: 800 13px/1 var(--readout);
+  font-variant-numeric: tabular-nums;
+  color: var(--copper);
+}
+.modeentry-head { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
+.modeentry-kicker { color: var(--copper); font-size: 9px; }
+.modeentry-glyph {
+  width: 22px; height: 22px;
+  margin-left: auto;
+  align-self: center;
+  opacity: 0.75;
+  transition: opacity 0.15s ease;
+}
+.modeentry:hover .modeentry-glyph, .modeentry.is-live .modeentry-glyph { opacity: 1; }
+.modeentry-title { font-size: 21px; font-weight: 700; line-height: 1.1; letter-spacing: -0.012em; }
+.modeentry-body {
+  grid-column: 2;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--bone-dim);
+  margin-top: 5px;
+}
+.modeentry-foot {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+.modeentry-meta { font: 600 10px/1.3 var(--readout); color: var(--bone-faint); }
+.modeentry-badge {
+  font: 700 9.5px/1 var(--readout);
+  color: var(--ink);
+  background: var(--amber);
+  border-radius: 2px;
+  padding: 3px 6px;
   font-variant-numeric: tabular-nums;
 }
-.hero-streak-text { font-size: 13.5px; color: var(--bone-dim); }
 
-.pill {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 2px;
-  border: 1px solid rgba(192, 130, 74, 0.4);
-  background: rgba(192, 130, 74, 0.08);
-  font: 700 11px/1.4 var(--readout);
-  color: #d8a476;
+/* Each mode keeps its own signal colour, on the lamp and on its legend entry,
+   which is what ties the two together at a glance. */
+.modepin-triage { box-shadow: 0 0 0 1px var(--amber-lo), 0 0 0 5px rgba(11,18,17,0.9), 0 0 24px rgba(255,171,46,0.36), 0 6px 18px rgba(0,0,0,0.6); }
+.modeentry-triage .modeentry-num { border-color: var(--amber-lo); color: var(--amber); }
+.modeentry-triage .modeentry-kicker { color: var(--amber); }
+.modepin-lesion { box-shadow: 0 0 0 1px var(--copper), 0 0 0 5px rgba(11,18,17,0.9), 0 0 20px rgba(192,130,74,0.32), 0 6px 18px rgba(0,0,0,0.6); }
+.modepin-boss { animation: alarmlamp 2s ease-in-out infinite; }
+.modeentry-boss .modeentry-num { border-color: var(--alarm); color: #ff8b82; }
+.modeentry-boss .modeentry-kicker { color: #ff8b82; }
+@keyframes alarmlamp {
+  0%, 100% { box-shadow: 0 0 0 1px var(--alarm), 0 0 0 5px rgba(11,18,17,0.9), 0 0 14px rgba(214,59,49,0.3), 0 6px 18px rgba(0,0,0,0.6); }
+  50% { box-shadow: 0 0 0 1px var(--alarm), 0 0 0 5px rgba(11,18,17,0.9), 0 0 32px rgba(214,59,49,0.58), 0 6px 18px rgba(0,0,0,0.6); }
 }
-.pill-day { color: var(--bone); border-color: rgba(237, 227, 206, 0.35); background: rgba(237, 227, 206, 0.07); }
-.pill-hot {
-  color: #ff8b82;
-  border-color: rgba(214, 59, 49, 0.6);
-  background: rgba(214, 59, 49, 0.16);
-}
-.pill-sm { font-size: 10px; padding: 3px 8px; }
+.modepin-rounds { box-shadow: 0 0 0 1px var(--ok), 0 0 0 5px rgba(11,18,17,0.9), 0 0 20px rgba(111,191,115,0.32), 0 6px 18px rgba(0,0,0,0.6); }
+.modeentry-rounds .modeentry-num { border-color: var(--ok); color: var(--ok); }
+.modeentry-rounds .modeentry-kicker { color: var(--ok); }
 
-/* Gauge: a dial face, not a conic-gradient donut. */
-.hero-side { display: flex; }
-.ring-wrap {
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  padding: 20px 18px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, var(--enamel-hi), var(--enamel-lo));
-  border: 1px solid var(--enamel-edge);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, var(--shadow-panel);
-  min-width: 190px;
-  justify-content: center;
+.modeentry.is-disabled, .modepin.is-disabled { cursor: not-allowed; }
+.modeentry.is-disabled { opacity: 0.55; }
+.modepin.is-disabled { filter: grayscale(1); opacity: 0.5; animation: none; }
+.modeentry-block {
+  grid-column: 2;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--amber);
+  margin-top: 8px;
 }
-.ring {
-  position: relative;
-  width: 132px; height: 132px;
-  border-radius: 50%;
-  background:
-    conic-gradient(from -90deg, var(--amber) var(--p, 0%), rgba(237, 227, 206, 0.1) 0);
-  display: grid; place-items: center;
-  box-shadow: 0 0 0 4px var(--enamel), 0 0 0 5px var(--copper-lo), 0 4px 12px rgba(0, 0, 0, 0.5);
-}
-/* Graduation marks, so the dial reads as an instrument even at zero. */
-.ring::before {
-  content: "";
-  position: absolute; inset: 5px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(
-    from -90deg,
-    rgba(25, 20, 16, 0.5) 0deg 1.4deg,
-    transparent 1.4deg 18deg
-  );
-  -webkit-mask: radial-gradient(circle, transparent 0 76%, #000 76%);
-  mask: radial-gradient(circle, transparent 0 76%, #000 76%);
-}
-.ring::after {
-  content: "";
-  position: absolute; inset: 13px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 30%, var(--bone) 0%, var(--bone-lo) 100%);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) inset;
-}
-/* Above ::after, which is a later sibling and would otherwise cover it. */
-.ring-inner { position: relative; z-index: 1; text-align: center; color: var(--ink); }
-.ring-value { font: 800 30px/1 var(--readout); font-variant-numeric: tabular-nums; }
-.ring-label { color: var(--ink-soft); margin-top: 5px; }
-.ring-sub { font-size: 12px; color: var(--bone-dim); text-align: center; max-width: 175px; line-height: 1.45; }
 
 /* ---------------------------------------------------------------- duestrip */
 
@@ -414,148 +493,10 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 0 10px var(--amber-glow);
   animation: lamp 1.8s ease-in-out infinite;
 }
+@keyframes lamp { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 .duestrip-text { font-weight: 700; font-size: 15px; }
 .duestrip-sub { font-size: 12.5px; color: var(--bone-dim); }
 .duestrip .btn { margin-left: auto; }
-
-/* ------------------------------------------------------- the control bank */
-
-/* A real panel has controls of different shapes and sizes - one big red
-   button, a rocker, a dial - and that asymmetry is what stops it reading as a
-   generated grid of identical cards. */
-.modegrid {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 14px;
-  margin-bottom: 28px;
-}
-.modecard {
-  position: relative;
-  grid-column: span 6;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  text-align: left;
-  padding: 18px 18px 16px;
-  border-radius: 5px;
-  cursor: pointer;
-  color: var(--bone);
-  background: linear-gradient(180deg, var(--enamel-hi) 0%, var(--enamel-lo) 100%);
-  border: 1px solid var(--enamel-edge);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.06) inset,
-    0 -3px 0 rgba(0, 0, 0, 0.3) inset,
-    0 6px 14px rgba(0, 0, 0, 0.45);
-  transition: transform 0.09s ease, box-shadow 0.09s ease, filter 0.14s ease;
-}
-.modecard:hover { filter: brightness(1.08); }
-.modecard:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 2px 5px rgba(0, 0, 0, 0.45);
-}
-
-/* Actuator strip down the left edge, coloured per control type. */
-.modecard::before {
-  content: "";
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 6px;
-  border-radius: 5px 0 0 5px;
-  background: var(--copper);
-  box-shadow: 1px 0 4px rgba(0, 0, 0, 0.4) inset;
-}
-
-.modecard-head { display: flex; align-items: center; gap: 10px; }
-.modecard-glyph { width: 34px; height: 34px; flex: 0 0 auto; }
-.modecard-kicker { color: var(--copper); }
-.modecard-badge {
-  margin-left: auto;
-  font: 700 10px/1 var(--readout);
-  color: var(--ink);
-  background: var(--amber);
-  border-radius: 2px;
-  padding: 3px 7px;
-  font-variant-numeric: tabular-nums;
-}
-.modecard-title {
-  font-size: 25px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.05;
-}
-.modecard-body { font-size: 14px; color: var(--bone-dim); line-height: 1.55; flex: 1; }
-.modecard-foot {
-  display: flex; align-items: center; gap: 10px;
-  padding-top: 9px;
-  border-top: 1px dashed rgba(237, 227, 206, 0.14);
-}
-.modecard-meta { font: 600 10.5px/1.4 var(--readout); color: var(--bone-faint); }
-.modecard-go {
-  margin-left: auto;
-  font-family: var(--legend);
-  font-weight: 800;
-  font-size: 10px;
-  letter-spacing: var(--legend-track);
-  color: var(--amber);
-}
-
-/* -- Triage Rush: the wide amber rocker, the primary control -------------- */
-.modecard-triage {
-  grid-column: span 7;
-  background:
-    linear-gradient(180deg, #2b3a36 0%, #16211f 100%);
-}
-.modecard-triage::before { background: linear-gradient(180deg, var(--amber), var(--amber-lo)); }
-.modecard-triage .modecard-kicker { color: var(--amber); }
-.modecard-triage .modecard-title { font-size: 30px; }
-
-/* -- Code Neuro: the emergency button under a hinged guard --------------- */
-.modecard-boss {
-  grid-column: span 5;
-  background: linear-gradient(180deg, #2e211f 0%, #180f0e 100%);
-  border-color: #3a201c;
-}
-.modecard-boss::before { background: linear-gradient(180deg, var(--alarm), var(--alarm-lo)); }
-.modecard-boss .modecard-kicker { color: #ff8b82; }
-.modecard-boss .modecard-go { color: #ff8b82; }
-/* Hazard stripe along the top edge: the guard. */
-.modecard-boss::after {
-  content: "";
-  position: absolute;
-  top: 0; left: 6px; right: 0;
-  height: 5px;
-  border-radius: 0 5px 0 0;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--alarm) 0 7px,
-    #2a1512 7px 14px
-  );
-  opacity: 0.85;
-}
-
-/* -- Lesion Lock: the copper dial ---------------------------------------- */
-.modecard-lesion { grid-column: span 5; }
-.modecard-lesion::before { background: linear-gradient(180deg, var(--copper), var(--copper-lo)); }
-
-/* -- Daily Rounds: the quiet push button --------------------------------- */
-.modecard-rounds { grid-column: span 7; }
-.modecard-rounds::before { background: linear-gradient(180deg, var(--ok), #2f6b3b); }
-.modecard-rounds .modecard-kicker { color: var(--ok); }
-.modecard-rounds .modecard-go { color: var(--ok); }
-
-.modecard.is-disabled {
-  cursor: not-allowed;
-  filter: grayscale(0.7) brightness(0.72);
-}
-.modecard.is-disabled:hover { filter: grayscale(0.7) brightness(0.72); }
-.modecard.is-disabled:active { transform: none; }
-.modecard-block {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--amber);
-  border-top: 1px dashed rgba(255, 171, 46, 0.3);
-  padding-top: 9px;
-}
 
 /* ------------------------------------------------------------ setup panel */
 
@@ -1268,10 +1209,11 @@ button { font: inherit; color: inherit; }
 
 /* ------------------------------------------------------------ responsive */
 
-@media (max-width: 900px) {
-  .modecard, .modecard-triage, .modecard-boss, .modecard-lesion, .modecard-rounds {
-    grid-column: span 12;
-  }
+/* The legend drops under the plate rather than shrinking past readable: a
+   two-column split narrower than this leaves the drawing too small to find a
+   callout in and the entries too tight to read. */
+@media (max-width: 940px) {
+  .atlas-body { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 780px) {
@@ -3209,6 +3151,696 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
     return NODES.filter(function (n) {
       return seen[n.id];
     });
+  };
+})(window.NG || (window.NG = {}));
+
+</script>
+<script>
+/* THE ATLAS - the living anatomical plate that is the home screen.
+
+   The home screen used to be a hero card, a stat ring and a grid of four equal
+   cards - the generic web-app skeleton - and no amount of repainting fixes
+   that, because what makes a game look like a game is that somebody drew
+   something.
+
+   So: a lateral neuraxis in ink, its lobes named and tinted, tracts that carry
+   signal pulses continuously, and regions that light as you learn the chapters
+   they belong to. The four modes are numbered callouts on the anatomy, with
+   their words in a legend beside the plate.
+
+   Two things here are the residue of failed attempts, and both are load-
+   bearing. The cortex is *not* generated: two passes at procedural folding
+   read as scribble, and the second one traced the sylvian notch inward and
+   split the hemisphere into two blobs. And the anatomy is all one ink, with
+   amber reserved for living signal, because giving each structure its own hue
+   made the plate look like a toy.
+
+   The static ink is rendered once into an offscreen canvas and blitted; only
+   the pulses and the region glow are redrawn per frame. */
+(function (NG) {
+  'use strict';
+
+  var U = NG.util;
+  var A = (NG.atlas = {});
+
+  var VW = 1000;
+  var VH = 620;
+
+  A.VW = VW;
+  A.VH = VH;
+
+  // ---- the outline ------------------------------------------------------
+  /* A lateral hemisphere, authored as cubic segments, clockwise from the
+     frontal pole.
+
+     The proportions are the thing to get right and they are unforgiving.
+     Length:height is about 1.5. The temporal lobe is nearly two fifths of the
+     height - drawn thinner it reads as a sausage stuck on underneath. The
+     lateral fissure sits at about three fifths of the height, not lower. And
+     the re-entrant near the end, up and *backward* from the temporal pole into
+     the anterior sylvian notch, is the single shape that says "brain"; without
+     it the silhouette is a bean. */
+  var START = [182, 232];
+  var OUTLINE = [
+    // frontal pole, up over the superior frontal gyrus
+    [[176, 140], [252, 64], [388, 50]],
+    // vertex, back across the parietal
+    [[500, 40], [624, 62], [706, 134]],
+    // parieto-occipital shoulder to the occipital pole
+    [[766, 182], [796, 236], [782, 296]],
+    // preoccipital notch
+    [[772, 332], [746, 352], [706, 358]],
+    // inferior temporal margin, running forward
+    [[668, 402], [584, 442], [470, 450]],
+    // rounding the temporal pole
+    [[396, 456], [326, 424], [296, 356]],
+    /* Up and backward into the anterior sylvian notch. Kept shallow: an
+       earlier version cut 70 units deep and the bay it opened made the
+       temporal lobe read as a second, separate shape. In a real hemisphere
+       this is a slit, not a bay. */
+    [[288, 336], [308, 320], [334, 314]],
+    // forward again along the orbital surface of the frontal lobe
+    [[312, 300], [266, 276], [226, 264]],
+    [[198, 258], [176, 250], [182, 232]]
+  ];
+
+  function appendCerebrum(ctx, T) {
+    ctx.moveTo(T.x(START[0]), T.y(START[1]));
+    for (var s = 0; s < OUTLINE.length; s++) {
+      var seg = OUTLINE[s];
+      ctx.bezierCurveTo(
+        T.x(seg[0][0]), T.y(seg[0][1]),
+        T.x(seg[1][0]), T.y(seg[1][1]),
+        T.x(seg[2][0]), T.y(seg[2][1])
+      );
+    }
+    ctx.closePath();
+  }
+
+  /* Emerging behind the temporal lobe below the preoccipital notch: flat on
+     top where the tentorium sits, round behind, notched into the pons. */
+  var CEREBELLUM = [[618, 412],
+    [648, 382], [706, 368], [758, 382],
+    [794, 394], [810, 442], [780, 474],
+    [744, 504], [662, 498], [628, 458],
+    [612, 440], [604, 424], [618, 412]];
+
+  function appendCerebellum(ctx, T) {
+    var p = CEREBELLUM;
+    ctx.moveTo(T.x(p[0][0]), T.y(p[0][1]));
+    for (var i = 1; i + 2 < p.length; i += 3) {
+      ctx.bezierCurveTo(
+        T.x(p[i][0]), T.y(p[i][1]),
+        T.x(p[i + 1][0]), T.y(p[i + 1][1]),
+        T.x(p[i + 2][0]), T.y(p[i + 2][1])
+      );
+    }
+    ctx.closePath();
+  }
+
+  /* Midbrain out from under the temporal lobe, pontine bulge, medulla, cord -
+     a tapering column, not a tube. Runs off the bottom of the plate, because
+     the cord does not end anywhere the picture does. */
+  function appendStem(ctx, T) {
+    ctx.moveTo(T.x(548), T.y(414));
+    ctx.bezierCurveTo(T.x(594), T.y(424), T.x(614), T.y(446), T.x(616), T.y(472));
+    ctx.bezierCurveTo(T.x(618), T.y(498), T.x(604), T.y(514), T.x(600), T.y(538));
+    ctx.bezierCurveTo(T.x(596), T.y(570), T.x(598), T.y(596), T.x(598), T.y(620));
+    ctx.lineTo(T.x(566), T.y(620));
+    ctx.bezierCurveTo(T.x(566), T.y(596), T.x(568), T.y(570), T.x(564), T.y(538));
+    ctx.bezierCurveTo(T.x(560), T.y(514), T.x(548), T.y(498), T.x(550), T.y(472));
+    ctx.bezierCurveTo(T.x(552), T.y(446), T.x(532), T.y(430), T.x(548), T.y(414));
+    ctx.closePath();
+  }
+
+  var SHAPES = {
+    cerebrum: appendCerebrum,
+    cerebellum: appendCerebellum,
+    stem: appendStem
+  };
+
+  function shapePath(ctx, T, key) {
+    ctx.beginPath();
+    SHAPES[key](ctx, T);
+  }
+
+  /* Clip to everything *except* the hemisphere. The cerebellum and the upper
+     brainstem are behind the temporal lobe, and until their outlines were cut
+     where it covers them they read as pasted on top of it - which is the one
+     thing a lateral view has to get right, because in a lateral view most of
+     the stem genuinely is hidden. The rect is deliberately far oversized: it
+     only has to cover whatever canvas this is being drawn into. */
+  function clipBehind(ctx, T) {
+    ctx.beginPath();
+    ctx.rect(T.x(-1000), T.y(-1000), T.r(3000), T.r(3000));
+    appendCerebrum(ctx, T);
+    ctx.clip('evenodd');
+  }
+
+  // ---- the named anatomy ------------------------------------------------
+  /* Two earlier passes drew the cortex procedurally - offset contours taken
+     from the outline's own normals, plus crossing sulci - and both read as
+     scribble. The second one failed structurally: contours faithfully traced
+     the sylvian notch inward, drawing a deep false boundary that split the
+     hemisphere into two blobs.
+
+     So none of it is generated any more. A brain is recognised by a handful of
+     landmarks in the right places, not by carrying the right *amount* of
+     folding, and a plate that is frankly schematic cannot be caught being
+     subtly wrong the way a near-photographic one can. What is left is the four
+     lobes as tinted regions, the sulci that divide them, and their names. */
+
+  function spline(ctx, T, p) {
+    ctx.beginPath();
+    ctx.moveTo(T.x(p[0][0]), T.y(p[0][1]));
+    for (var i = 1; i + 2 < p.length; i += 3) {
+      ctx.bezierCurveTo(
+        T.x(p[i][0]), T.y(p[i][1]),
+        T.x(p[i + 1][0]), T.y(p[i + 1][1]),
+        T.x(p[i + 2][0]), T.y(p[i + 2][1])
+      );
+    }
+  }
+
+  /* The landmarks. These are also the lobe boundaries, which is why there are
+     so few of them: every line here earns its place by dividing something. */
+  var SULCI = [
+    /* Lateral (sylvian) fissure, out of the notch, up at the ascending ramus.
+       Deliberately lighter than the silhouette: at full weight it read as a
+       second outline and cut the temporal lobe off from the hemisphere. */
+    { w: 2.2, a: 0.5, p: [[334, 318], [408, 326], [512, 318], [598, 296],
+      [614, 290], [626, 274], [630, 252]] },
+    // central sulcus - the deepest S on the hemisphere, the motor/sensory line
+    { w: 2.4, a: 0.52, p: [[512, 46], [502, 118], [488, 182], [470, 240],
+      [462, 262], [456, 274], [444, 288]] },
+    // parieto-occipital
+    { w: 1.9, a: 0.38, p: [[706, 120], [720, 152], [732, 178], [742, 206]] },
+    // superior temporal sulcus, parallel below the lateral fissure
+    { w: 1.6, a: 0.26, p: [[318, 354], [412, 374], [518, 368], [598, 342]] }
+  ];
+
+  /* The lobes, as regions rather than outlines. Each polygon is generous and
+     gets clipped to the structure it belongs to, so only the boundaries that
+     matter - the sulci above - have to be accurate.
+
+     Neighbouring lobes must repeat their shared boundary *vertex for vertex*.
+     The first version let each polygon approximate its own edges and the
+     places where three of them nearly met came out as hard black wedges, which
+     no amount of base tint underneath fully hides.
+
+     They carry the mastery bloom too: knowing a chapter colours in the lobe it
+     is about, which beats a glowing dot floating over the anatomy. */
+  var REGIONS = {
+    frontal: {
+      clip: 'cerebrum', tint: 0.05, label: 'FRONTAL', at: [236, 204],
+      poly: [[512, 0], [0, 0], [0, 300], [240, 292], [334, 318], [404, 324],
+        [458, 322], [444, 288], [470, 240], [488, 182], [502, 118]]
+    },
+    parietal: {
+      clip: 'cerebrum', tint: 0.036, label: 'PARIETAL', at: [618, 152],
+      poly: [[512, 0], [712, 0], [706, 120], [728, 172], [742, 206], [706, 358],
+        [630, 252], [598, 296], [512, 318], [458, 322], [444, 288], [470, 240],
+        [488, 182], [502, 118]]
+    },
+    occipital: {
+      clip: 'cerebrum', tint: 0.032, label: 'OCCIPITAL', at: [824, 196], lead: [[790, 202], [762, 224]],
+      poly: [[712, 0], [1000, 0], [1000, 420], [760, 410], [706, 358],
+        [742, 206], [728, 172], [706, 120]]
+    },
+    temporal: {
+      clip: 'cerebrum', tint: 0.046, label: 'TEMPORAL', at: [474, 416],
+      poly: [[334, 318], [404, 324], [458, 322], [512, 318], [598, 296],
+        [630, 252], [706, 358], [760, 410], [700, 560], [200, 560], [200, 334],
+        [262, 324]]
+    },
+    cerebellum: {
+      clip: 'cerebellum', behind: true, tint: 0.05, label: 'CEREBELLUM', at: [734, 482],
+      poly: null
+    },
+    stem: {
+      clip: 'stem', behind: true, tint: 0.05, label: 'BRAINSTEM', at: [436, 520],
+      lead: [[492, 520], [556, 516]],
+      poly: [[500, 300], [700, 300], [700, 508], [500, 508]]
+    },
+    cord: {
+      clip: 'stem', behind: true, tint: 0.04, label: 'CORD', at: [452, 584],
+      lead: [[490, 584], [558, 580]],
+      poly: [[500, 508], [700, 508], [700, 660], [500, 660]]
+    }
+  };
+  A.REGIONS = REGIONS;
+
+  function regionPath(ctx, T, r) {
+    ctx.beginPath();
+    if (!r.poly) {
+      SHAPES[r.clip](ctx, T);
+      return;
+    }
+    ctx.moveTo(T.x(r.poly[0][0]), T.y(r.poly[0][1]));
+    for (var i = 1; i < r.poly.length; i++) {
+      ctx.lineTo(T.x(r.poly[i][0]), T.y(r.poly[i][1]));
+    }
+    ctx.closePath();
+  }
+
+  /* Fill one region, clipped to the structure it lies on. */
+  function fillRegion(ctx, T, key, style) {
+    var r = REGIONS[key];
+    ctx.save();
+    if (r.behind) clipBehind(ctx, T);
+    shapePath(ctx, T, r.clip);
+    ctx.clip();
+    regionPath(ctx, T, r);
+    ctx.fillStyle = style;
+    ctx.fill();
+    ctx.restore();
+  }
+  A.fillRegion = fillRegion;
+
+  /* Tracts the ambient pulses run along. Each is a polyline in atlas space,
+     picked so the motion reads as traffic through real pathways rather than
+     decorative sparkle. */
+  var TRACTS = [
+    // corticospinal: motor strip -> corona radiata -> capsule -> peduncle -> cord
+    { pts: [[482, 88], [478, 168], [496, 236], [528, 298], [552, 384], [572, 468], [580, 606]], w: 2.2 },
+    // visual: globe -> chiasm -> optic radiation sweeping back -> occipital
+    { pts: [[150, 292], [214, 290], [268, 286], [380, 286], [492, 278], [600, 260], [678, 244], [728, 238]], w: 1.6 },
+    // arcuate: Wernicke -> Broca, the language loop over the lateral fissure
+    { pts: [[578, 300], [524, 260], [456, 236], [386, 242], [344, 276]], w: 1.6 },
+    // middle cerebellar peduncle
+    { pts: [[606, 430], [640, 444], [674, 454]], w: 1.4 },
+    // callosal arc
+    { pts: [[318, 256], [376, 208], [466, 192], [556, 210], [614, 256]], w: 1.2 }
+  ];
+
+  /* Anchors for the mode callouts, which the DOM overlay positions so a mode
+     sits at the place it is about. Deliberately *not* the label positions in
+     REGIONS: set to the same points, every lamp landed squarely on top of the
+     name it was meant to be pointing at. */
+  A.SITES = {
+    frontal: { x: 298, y: 122 },
+    parietal: { x: 570, y: 84 },
+    temporal: { x: 378, y: 398 },
+    occipital: { x: 754, y: 208 },
+    cerebellum: { x: 754, y: 424 },
+    stem: { x: 582, y: 492 },
+    cord: { x: 582, y: 588 }
+  };
+
+  /* The drawing's actual extent inside the coordinate space - the eye at the
+     far left, the cerebellum at the right, the cord running off the bottom.
+     Fitting the box rather than the whole 1000x620 grid is what stops the
+     plate floating in a lake of empty canvas, and the page sets its aspect
+     ratio from it so the canvas never letterboxes either. */
+  var BOX = { x: 84, y: 22, w: 790, h: 598 };
+  A.BOX = BOX;
+
+  function transform(w, h) {
+    var scale = Math.min(w / BOX.w, h / BOX.h);
+    var ox = (w - BOX.w * scale) / 2 - BOX.x * scale;
+    var oy = (h - BOX.h * scale) / 2 - BOX.y * scale;
+    return {
+      scale: scale,
+      x: function (v) {
+        return ox + v * scale;
+      },
+      y: function (v) {
+        return oy + v * scale;
+      },
+      r: function (v) {
+        return v * scale;
+      }
+    };
+  }
+  A.transform = transform;
+
+  // ---- static ink -------------------------------------------------------
+
+  /* Folia: far finer and far denser than cortical gyri, which is the whole
+     reason a cerebellum is recognisable at a glance. Struck as arcs about the
+     peduncle where the whole structure is slung from - parallel horizontals
+     made it look like a watermelon. */
+  var FOLIA_HUB = [592, 424];
+
+  function drawFolia(ctx, T) {
+    ctx.save();
+    shapePath(ctx, T, 'cerebellum');
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(224,214,190,0.2)';
+    ctx.lineWidth = Math.max(0.5, T.r(0.8));
+    var cx = T.x(FOLIA_HUB[0]);
+    var cy = T.y(FOLIA_HUB[1]);
+    for (var i = 0; i < 15; i++) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, T.r(32 + i * 14), -0.62, 0.98);
+      ctx.stroke();
+    }
+    // the primary fissure, the one split heavier than the folia
+    ctx.strokeStyle = 'rgba(224,214,190,0.42)';
+    ctx.lineWidth = Math.max(0.9, T.r(1.8));
+    ctx.beginPath();
+    ctx.arc(cx, cy, T.r(130), -0.62, 0.98);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* Background filigree: dendritic arbors *behind* the brain, the Cajal-plate
+     texture that keeps the field from being empty dark. Clipped to outside the
+     anatomy - drawn across the cortex they read as scratches on the plate. */
+  function drawArbors(ctx, T, w, h, seed) {
+    var rand = U.rng(seed);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    appendCerebrum(ctx, T);
+    appendCerebellum(ctx, T);
+    appendStem(ctx, T);
+    ctx.clip('evenodd');
+    ctx.lineCap = 'round';
+    for (var n = 0; n < 18; n++) {
+      var bx = 30 + rand() * 940;
+      var by = 50 + rand() * 520;
+      var scale = 0.5 + rand() * 1.1;
+      ctx.strokeStyle = 'rgba(192,130,74,' + (0.06 + rand() * 0.07).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(0.5, T.r(1.1 * scale));
+      var branches = 4 + Math.floor(rand() * 4);
+      for (var b = 0; b < branches; b++) {
+        var a = (Math.PI * 2 * b) / branches + rand() * 0.8;
+        var len = (18 + rand() * 30) * scale;
+        var mx = bx + Math.cos(a) * len * 0.6;
+        var my = by + Math.sin(a) * len * 0.6;
+        var ex = bx + Math.cos(a + (rand() - 0.5) * 0.9) * len;
+        var ey = by + Math.sin(a + (rand() - 0.5) * 0.9) * len;
+        ctx.beginPath();
+        ctx.moveTo(T.x(bx), T.y(by));
+        ctx.quadraticCurveTo(T.x(mx), T.y(my), T.x(ex), T.y(ey));
+        ctx.stroke();
+        // one order of secondary branching, which is what makes it read as
+        // a dendritic tree rather than a starburst
+        if (rand() > 0.4) {
+          var sx = ex + Math.cos(a + 0.9) * len * 0.45;
+          var sy = ey + Math.sin(a + 0.9) * len * 0.45;
+          ctx.beginPath();
+          ctx.moveTo(T.x(ex), T.y(ey));
+          ctx.quadraticCurveTo(T.x(ex), T.y(ey), T.x(sx), T.y(sy));
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = 'rgba(192,130,74,0.11)';
+      ctx.beginPath();
+      ctx.arc(T.x(bx), T.y(by), T.r(2.4 * scale), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* The globe and optic nerve, hung off the orbital surface. A bare circle on
+     a stick is a lollipop; the heavy cornea arc is what makes it an eye, and
+     it also says which way the patient is facing. */
+  function drawEye(ctx, T) {
+    var ex = 128;
+    var ey = 296;
+    ctx.strokeStyle = 'rgba(237,227,206,0.46)';
+    ctx.lineWidth = Math.max(1, T.r(2));
+    ctx.beginPath();
+    ctx.arc(T.x(ex), T.y(ey), T.r(20), 0, Math.PI * 2);
+    ctx.stroke();
+    // the cornea, bulging forward - this is the whole difference between an
+    // eye and a lollipop, and it says which way the patient is facing
+    ctx.beginPath();
+    ctx.arc(T.x(ex - 13), T.y(ey), T.r(14), Math.PI * 0.6, Math.PI * 1.4);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(237,227,206,0.4)';
+    ctx.beginPath();
+    ctx.arc(T.x(ex - 9), T.y(ey), T.r(4), 0, Math.PI * 2);
+    ctx.fill();
+    // optic nerve back to the chiasm
+    ctx.beginPath();
+    ctx.moveTo(T.x(ex + 19), T.y(ey - 4));
+    ctx.bezierCurveTo(T.x(184), T.y(290), T.x(224), T.y(288), T.x(262), T.y(286));
+    ctx.stroke();
+    // the chiasm, where the pathway from the other eye joins this one
+    ctx.beginPath();
+    ctx.arc(T.x(266), T.y(286), T.r(4.5), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* The names. This is the move that makes the drawing read correctly: a
+     labelled plate is unambiguous where a bare silhouette has to be perfect.
+     Set quiet, so they are texture rather than shouting, and letterspaced,
+     which is what separates a legend from a caption. */
+  function drawLabels(ctx, T) {
+    var size = Math.max(8, T.r(12.5));
+    ctx.save();
+    ctx.font = '600 ' + size.toFixed(1) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // supported in Chromium and ignored elsewhere, which is the right failure
+    try {
+      ctx.letterSpacing = (size * 0.2).toFixed(2) + 'px';
+    } catch (e) {
+      /* older canvas: the labels are simply not tracked out */
+    }
+    // a soft dark halo, so a label stays readable where it crosses folia
+    ctx.shadowColor = 'rgba(10,18,16,0.9)';
+    ctx.shadowBlur = T.r(7);
+    for (var key in REGIONS) {
+      var r = REGIONS[key];
+      ctx.fillStyle = 'rgba(237,227,206,0.34)';
+      ctx.fillText(r.label, T.x(r.at[0]), T.y(r.at[1]));
+      if (r.lead) {
+        ctx.strokeStyle = 'rgba(237,227,206,0.3)';
+        ctx.lineWidth = Math.max(0.6, T.r(1));
+        ctx.beginPath();
+        ctx.moveTo(T.x(r.lead[0][0]), T.y(r.lead[0][1]));
+        ctx.lineTo(T.x(r.lead[1][0]), T.y(r.lead[1][1]));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  /* Render everything that never changes into an offscreen canvas. Redrawing
+     the clipped regions and folia every frame would cost more than the whole
+     rest of the page.
+
+     One ink, one accent: the anatomy is drawn entirely in bone, and amber is
+     reserved for the living signal - the pulses and the mastery bloom. An
+     earlier pass gave each structure its own hue and the plate looked like a
+     toy. A plate you would find in a textbook is monochrome; the only thing
+     that glows is what you know. */
+  A.renderPlate = function (w, h, dpr) {
+    var off = document.createElement('canvas');
+    off.width = Math.max(1, Math.round(w * dpr));
+    off.height = Math.max(1, Math.round(h * dpr));
+    var ctx = off.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    var T = transform(w, h);
+
+    drawArbors(ctx, T, w, h, 20260803);
+
+    /* Brainstem and cord, behind everything - and cut off where the temporal
+       lobe covers them, which is most of the midbrain. */
+    ctx.save();
+    clipBehind(ctx, T);
+    ctx.strokeStyle = 'rgba(237,227,206,0.5)';
+    ctx.lineWidth = Math.max(1.2, T.r(2.4));
+    shapePath(ctx, T, 'stem');
+    ctx.stroke();
+    ctx.restore();
+    fillRegion(ctx, T, 'stem', 'rgba(237,227,206,0.05)');
+    fillRegion(ctx, T, 'cord', 'rgba(237,227,206,0.04)');
+
+    // transverse pontine fibres, which is what makes the pons read as a pons
+    ctx.save();
+    clipBehind(ctx, T);
+    shapePath(ctx, T, 'stem');
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(237,227,206,0.24)';
+    ctx.lineWidth = Math.max(0.6, T.r(1.1));
+    for (var f = 0; f < 4; f++) {
+      var fy = 442 + f * 13;
+      ctx.beginPath();
+      ctx.moveTo(T.x(540), T.y(fy - 4));
+      ctx.quadraticCurveTo(T.x(586), T.y(fy + 5), T.x(628), T.y(fy - 2));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // cord segment levels
+    ctx.strokeStyle = 'rgba(237,227,206,0.22)';
+    ctx.lineWidth = Math.max(0.7, T.r(1.2));
+    for (var s = 0; s < 3; s++) {
+      var sy = 524 + s * 30;
+      ctx.beginPath();
+      ctx.moveTo(T.x(570), T.y(sy));
+      ctx.lineTo(T.x(594), T.y(sy));
+      ctx.stroke();
+    }
+
+    // cerebellum, over the stem because it is lateral to it
+    fillRegion(ctx, T, 'cerebellum', 'rgba(237,227,206,0.05)');
+    ctx.save();
+    clipBehind(ctx, T);
+    ctx.strokeStyle = 'rgba(237,227,206,0.56)';
+    ctx.lineWidth = Math.max(1.2, T.r(2.4));
+    shapePath(ctx, T, 'cerebellum');
+    ctx.stroke();
+    drawFolia(ctx, T);
+    ctx.restore();
+
+    /* A base tint over the whole hemisphere before the lobes go on. The lobe
+       polygons are authored generously and clipped, so they meet along the
+       sulci only approximately; without this the seams between them showed as
+       hard dark wedges. */
+    ctx.save();
+    shapePath(ctx, T, 'cerebrum');
+    ctx.fillStyle = 'rgba(237,227,206,0.03)';
+    ctx.fill();
+    ctx.restore();
+
+    // the four lobes, then the outline over their edges
+    var LOBES = ['frontal', 'parietal', 'occipital', 'temporal'];
+    for (var i = 0; i < LOBES.length; i++) {
+      var r = REGIONS[LOBES[i]];
+      fillRegion(ctx, T, LOBES[i], 'rgba(237,227,206,' + r.tint + ')');
+    }
+
+    ctx.strokeStyle = 'rgba(237,227,206,0.88)';
+    ctx.lineWidth = Math.max(1.6, T.r(3.4));
+    shapePath(ctx, T, 'cerebrum');
+    ctx.stroke();
+
+    /* The sulci that divide the lobes, each struck twice: a dark line first,
+       offset down the page, then the bone line over it. A fissure is a crease,
+       and a single flat stroke of the same ink as the silhouette reads as a
+       second outline instead - which is what made the temporal lobe look
+       detached in an earlier pass. The shadow is what gives it depth. */
+    ctx.save();
+    shapePath(ctx, T, 'cerebrum');
+    ctx.clip();
+    for (var k = 0; k < SULCI.length; k++) {
+      ctx.translate(0, T.r(2.2));
+      ctx.strokeStyle = 'rgba(9,16,14,0.55)';
+      ctx.lineWidth = Math.max(0.9, T.r(SULCI[k].w));
+      spline(ctx, T, SULCI[k].p);
+      ctx.stroke();
+      ctx.translate(0, -T.r(2.2));
+      ctx.strokeStyle = 'rgba(237,227,206,' + SULCI[k].a + ')';
+      ctx.lineWidth = Math.max(0.9, T.r(SULCI[k].w));
+      spline(ctx, T, SULCI[k].p);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    drawEye(ctx, T);
+    drawLabels(ctx, T);
+
+    // faint tract guides under the pulses
+    ctx.strokeStyle = 'rgba(255,171,46,0.075)';
+    for (var t = 0; t < TRACTS.length; t++) {
+      var pts = TRACTS[t].pts;
+      ctx.lineWidth = Math.max(0.6, T.r(TRACTS[t].w));
+      ctx.beginPath();
+      ctx.moveTo(T.x(pts[0][0]), T.y(pts[0][1]));
+      for (var p = 1; p < pts.length; p++) ctx.lineTo(T.x(pts[p][0]), T.y(pts[p][1]));
+      ctx.stroke();
+    }
+
+    return off;
+  };
+
+  // ---- animation --------------------------------------------------------
+
+  function tractPoint(pts, u) {
+    // total length first, so speed is even along the whole polyline
+    var segs = [];
+    var total = 0;
+    for (var i = 1; i < pts.length; i++) {
+      var d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      segs.push(d);
+      total += d;
+    }
+    var want = u * total;
+    for (var j = 0; j < segs.length; j++) {
+      if (want <= segs[j]) {
+        var t = segs[j] ? want / segs[j] : 0;
+        return [
+          pts[j][0] + (pts[j + 1][0] - pts[j][0]) * t,
+          pts[j][1] + (pts[j + 1][1] - pts[j][1]) * t
+        ];
+      }
+      want -= segs[j];
+    }
+    return pts[pts.length - 1];
+  }
+
+  A.makePulses = function (count) {
+    var rand = U.rng(4242);
+    var out = [];
+    for (var i = 0; i < (count || 14); i++) {
+      out.push({
+        tract: Math.floor(rand() * TRACTS.length),
+        u: rand(),
+        speed: 0.055 + rand() * 0.1,
+        size: 1.6 + rand() * 2.2
+      });
+    }
+    return out;
+  };
+
+  A.drawPulses = function (ctx, T, pulses, dt) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (var i = 0; i < pulses.length; i++) {
+      var p = pulses[i];
+      p.u += p.speed * dt;
+      if (p.u > 1) p.u -= 1;
+      var pts = TRACTS[p.tract].pts;
+      var at = tractPoint(pts, p.u);
+      var tail = tractPoint(pts, Math.max(0, p.u - 0.05));
+
+      var grad = ctx.createLinearGradient(T.x(tail[0]), T.y(tail[1]), T.x(at[0]), T.y(at[1]));
+      grad.addColorStop(0, 'rgba(255,171,46,0)');
+      grad.addColorStop(1, 'rgba(255,201,110,0.85)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = T.r(p.size);
+      ctx.beginPath();
+      ctx.moveTo(T.x(tail[0]), T.y(tail[1]));
+      ctx.lineTo(T.x(at[0]), T.y(at[1]));
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,214,140,0.95)';
+      ctx.beginPath();
+      ctx.arc(T.x(at[0]), T.y(at[1]), T.r(p.size * 0.7), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  /* What you know colours in the region it belongs to. `levels` maps region
+     name -> 0..1. Drawn under the plate, so the ink stays on top of it and
+     the lobe fills read as lit from behind rather than painted over.
+
+     Regions rather than glowing dots: a dot hovering above the anatomy says
+     nothing about where a lobe ends, and knowing where a lobe ends is the
+     entire skill the game is drilling. */
+  A.drawGlow = function (ctx, T, levels, time) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var i = 0;
+    for (var key in A.REGIONS) {
+      i++;
+      var level = levels[key] || 0;
+      if (level > 0.02) {
+        var breathe = 0.84 + 0.16 * Math.sin(time * 0.9 + i * 1.7);
+        var alpha = (0.3 * level * breathe).toFixed(3);
+        A.fillRegion(ctx, T, key, 'rgba(255,171,46,' + alpha + ')');
+      }
+    }
+    ctx.restore();
   };
 })(window.NG || (window.NG = {}));
 
@@ -5152,6 +5784,7 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
 
   var root = null;
   var activeMode = null;
+  var atlasStop = null;
   var current = { name: null, params: null };
 
   UI.mount = function (node) {
@@ -5163,6 +5796,7 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       activeMode.stop();
       activeMode = null;
     }
+    if (atlasStop) atlasStop();
     current = { name: name, params: params || {} };
     var fn = SCREENS[name];
     if (!fn) return UI.go('ward');
@@ -5394,26 +6028,26 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
      reading as a form. */
   var MODE_GLYPH = {
     triage:
-      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#FFAB2E" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#FFAB2E" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<rect x="8" y="4" width="24" height="9" rx="2" opacity="0.35"/>' +
       '<rect x="8" y="15" width="24" height="9" rx="2" opacity="0.65"/>' +
       '<rect x="8" y="26" width="24" height="9" rx="2"/>' +
       '<path d="M4 38h32" stroke="#D63B31" stroke-dasharray="3 3"/></svg>',
     lesion:
-      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#C0824A" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#C0824A" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M6 17c0-6 5-11 12-11 7 0 12 4 12 10 0 3-1 5-3 7"/>' +
       '<path d="M6 17c0 5 3 8 7 9"/>' +
       '<circle cx="24" cy="25" r="8"/><path d="M24 15v4M24 31v4M14 25h4M30 25h4"/>' +
       '<circle cx="24" cy="25" r="1.6" fill="#C0824A"/></svg>',
     boss:
-      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#D63B31" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#D63B31" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M2 22h8l3-11 5 20 4-13 3 4h11"/>' +
       '<circle cx="20" cy="34" r="2.4" fill="#D63B31" stroke="none"/></svg>',
     rounds:
-      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#6FBF73" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#6FBF73" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<rect x="5" y="9" width="22" height="26" rx="2"/>' +
       '<path d="M10 4v6M22 4v6M5 16h22" opacity="0.7"/>' +
@@ -5421,30 +6055,155 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       '<path d="M29 23v4l3 2"/></svg>'
   };
 
-  function modeCard(cfg) {
-    var card = U.el('button', 'modecard modecard-' + cfg.key);
-    card.type = 'button';
-    var head = U.el('div', 'modecard-head');
+  /* A mode is still a place on the anatomy - Rounds at the temporal lobe
+     because that is where memory is, Code Neuro at the brainstem because that
+     is where the patient dies - but the place is a numbered callout and the
+     words live in the legend beside the plate. Both halves are buttons and
+     each lights the other, so the number is never a puzzle.
+
+     `site` names a region in NG.atlas.SITES; the pin is positioned from the
+     drawing's own coordinates, so the callout cannot drift off the anatomy
+     when the illustration is edited. */
+  function modeSite(cfg, n) {
+    var site = NG.atlas.SITES[cfg.site];
+    var pin = U.el('button', 'modepin modepin-' + cfg.key, String(n));
+    pin.type = 'button';
+    pin.style.left = ((site.x - NG.atlas.BOX.x) / NG.atlas.BOX.w) * 100 + '%';
+    pin.style.top = ((site.y - NG.atlas.BOX.y) / NG.atlas.BOX.h) * 100 + '%';
+    pin.setAttribute('aria-label', cfg.title);
+
+    var entry = U.el('button', 'modeentry modeentry-' + cfg.key);
+    entry.type = 'button';
+    entry.appendChild(U.el('span', 'modeentry-num', String(n)));
+    var head = U.el('span', 'modeentry-head');
+    head.appendChild(U.el('span', 'modeentry-title', cfg.title));
+    head.appendChild(U.el('span', 'modeentry-kicker', cfg.kicker));
     if (MODE_GLYPH[cfg.key]) head.appendChild(svg(MODE_GLYPH[cfg.key]));
-    head.appendChild(U.el('span', 'modecard-kicker', cfg.kicker));
-    if (cfg.badge) head.appendChild(U.el('span', 'modecard-badge', cfg.badge));
-    card.appendChild(head);
-    card.appendChild(U.el('div', 'modecard-title', cfg.title));
-    card.appendChild(U.el('div', 'modecard-body', cfg.body));
-    var foot = U.el('div', 'modecard-foot');
-    foot.appendChild(U.el('span', 'modecard-meta', cfg.meta));
-    foot.appendChild(U.el('span', 'modecard-go', cfg.disabled ? '' : 'PLAY →'));
-    card.appendChild(foot);
-    if (cfg.disabled) {
-      // Say why rather than just greying it out: a dead button with no reason
-      // reads as a bug.
-      card.classList.add('is-disabled');
-      card.disabled = true;
-      card.appendChild(U.el('div', 'modecard-block', cfg.disabled));
-    } else {
-      card.addEventListener('click', cfg.onClick);
+    entry.appendChild(head);
+    entry.appendChild(U.el('span', 'modeentry-body', cfg.body));
+    var foot = U.el('span', 'modeentry-foot');
+    foot.appendChild(U.el('span', 'modeentry-meta', cfg.meta));
+    if (cfg.badge) foot.appendChild(U.el('span', 'modeentry-badge', cfg.badge));
+    entry.appendChild(foot);
+
+    var pair = [pin, entry];
+    function live(on) {
+      pair.forEach(function (el) {
+        el.classList.toggle('is-live', on);
+      });
     }
-    return card;
+    pair.forEach(function (el) {
+      el.addEventListener('mouseenter', function () { live(true); });
+      el.addEventListener('mouseleave', function () { live(false); });
+      el.addEventListener('focus', function () { live(true); });
+      el.addEventListener('blur', function () { live(false); });
+    });
+
+    if (cfg.disabled) {
+      pair.forEach(function (el) {
+        el.classList.add('is-disabled');
+        el.disabled = true;
+      });
+      entry.appendChild(U.el('span', 'modeentry-block', cfg.disabled));
+    } else {
+      pair.forEach(function (el) {
+        el.addEventListener('click', cfg.onClick);
+      });
+    }
+
+    var li = U.el('li');
+    li.appendChild(entry);
+    return { pin: pin, item: li };
+  }
+
+  /* The living plate behind the modes. Static ink is rendered once and
+     blitted; only the pulses and the mastery bloom cost anything per frame. */
+  function atlasStage(host) {
+    var canvas = U.el('canvas', 'atlas-canvas');
+    host.appendChild(canvas);
+
+    var ctx = canvas.getContext('2d');
+    var plate = null;
+    var pw = 0;
+    var ph = 0;
+    var pulses = NG.atlas.makePulses(15);
+    var raf = null;
+    var last = performance.now();
+    var levels = masteryBySite();
+
+    function resize() {
+      var rect = canvas.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = Math.max(1, Math.round(rect.width));
+      var h = Math.max(1, Math.round(rect.height));
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pw = w;
+      ph = h;
+      plate = NG.atlas.renderPlate(w, h, dpr);
+    }
+
+    function frame(now) {
+      var dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      // The stage is built before it is in the document, so the first measure
+      // reads 0x0. Re-measure whenever the box differs from what we drew for,
+      // which also covers layout changes the resize event never fires for.
+      var rect = canvas.getBoundingClientRect();
+      if (Math.round(rect.width) !== pw || Math.round(rect.height) !== ph) resize();
+      ctx.clearRect(0, 0, pw, ph);
+      var T = NG.atlas.transform(pw, ph);
+      NG.atlas.drawGlow(ctx, T, levels, now / 1000);
+      if (plate) ctx.drawImage(plate, 0, 0, pw, ph);
+      NG.atlas.drawPulses(ctx, T, pulses, dt);
+      raf = requestAnimationFrame(frame);
+    }
+
+    resize();
+    var offResize = U.on(window, 'resize', resize);
+    raf = requestAnimationFrame(frame);
+
+    // The ward is torn down on every navigation; stop the loop with it.
+    atlasStop = function () {
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      offResize();
+      atlasStop = null;
+    };
+    return canvas;
+  }
+
+  /* Map per-chapter recall onto the regions those chapters are about, so the
+     drawing lights up where you are actually strong.
+
+     The keys are the atlas's own region names, and only chapters that really
+     belong to a region are listed. Days 1, 29, 34, 35 and 36 - the method, the
+     cell biology, the test-selection and treatment chapters, the final review -
+     are not about a place, so they light nothing rather than being forced onto
+     one. */
+  var SITE_DAYS = {
+    frontal: [2, 4, 8, 10, 30, 33],
+    parietal: [3, 5, 9, 22],
+    temporal: [6, 19, 20, 32],
+    occipital: [7, 21],
+    stem: [11, 12, 17, 18, 24, 31],
+    cerebellum: [13, 25, 27],
+    cord: [14, 15, 16, 23, 26, 28]
+  };
+
+  function masteryBySite() {
+    var byDay = NG.srs.dayMastery(NG.deck.all());
+    var out = {};
+    Object.keys(SITE_DAYS).forEach(function (site) {
+      var days = SITE_DAYS[site];
+      var sum = 0;
+      days.forEach(function (d) {
+        sum += (byDay[d] || { mastery: 0 }).mastery;
+      });
+      out[site] = days.length ? sum / days.length : 0;
+    });
+    return out;
   }
 
   function launch(modeKey, params) {
@@ -5484,71 +6243,36 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
 
     var page = U.el('div', 'page page-ward');
 
-    // hero
-    var hero = U.el('section', 'hero');
-    var heroMain = U.el('div', 'hero-main');
-    heroMain.appendChild(U.el('div', 'hero-kicker', 'ON CALL'));
-    heroMain.appendChild(
-      U.el('h1', 'hero-title', todayInfo ? todayInfo.title : 'Neurology and Neuroscience')
-    );
-    var heroMeta = U.el('div', 'hero-meta');
+    /* The atlas: the plate is the screen and the modes are callouts on it. */
+    var atlas = U.el('section', 'atlas');
+
+    var head = U.el('header', 'atlas-head');
+    var todayLine = U.el('div', 'atlas-today');
     if (sch.todayDay) {
-      heroMeta.appendChild(U.el('span', 'pill pill-day', 'DAY ' + U.pad2(sch.todayDay) + ' of 36'));
-    }
-    if (todayInfo && todayInfo.tags && todayInfo.tags['Dimension 1']) {
-      heroMeta.appendChild(U.el('span', 'pill', 'ABPN ' + todayInfo.tags['Dimension 1']));
-    }
-    if (sch.examIn != null) {
-      heroMeta.appendChild(
-        U.el(
-          'span',
-          'pill ' + (sch.examIn <= 7 ? 'pill-hot' : ''),
-          sch.examIn > 0
-            ? sch.examIn + ' days to the exam'
-            : sch.examIn === 0
-              ? 'Exam is today'
-              : 'Exam has passed'
-        )
+      todayLine.appendChild(U.el('span', 'atlas-day', 'Day ' + U.pad2(sch.todayDay)));
+      todayLine.appendChild(
+        U.el('h1', 'atlas-chapter', todayInfo ? todayInfo.title : '')
       );
     }
-    heroMain.appendChild(heroMeta);
+    head.appendChild(todayLine);
 
-    var streakLine = U.el('div', 'hero-streak');
-    streakLine.appendChild(
-      U.el('span', 'hero-streak-num', String(profile.streak.count || 0))
-    );
-    streakLine.appendChild(
-      U.el(
-        'span',
-        'hero-streak-text',
-        (profile.streak.count === 1 ? 'day' : 'days') + ' in a row  ·  ' +
-          U.commas(profile.stats.answered) + ' questions answered  ·  ' +
-          (profile.stats.answered
-            ? Math.round((profile.stats.right / profile.stats.answered) * 100) + '% lifetime accuracy'
-            : 'no answers yet')
-      )
-    );
-    heroMain.appendChild(streakLine);
-    hero.appendChild(heroMain);
+    if (sch.examIn != null && sch.examIn > 0) {
+      var countdown = U.el('div', 'atlas-countdown');
+      countdown.appendChild(U.el('span', 'atlas-countdown-num', String(sch.examIn)));
+      countdown.appendChild(U.el('span', 'atlas-countdown-label', 'days to the exam'));
+      head.appendChild(countdown);
+    }
+    atlas.appendChild(head);
 
-    var heroSide = U.el('div', 'hero-side');
-    var cov = NG.srs.coverage(items);
-    heroSide.appendChild(
-      masteryRing(
-        mastery,
-        'GUIDE',
-        cov.studied
-          ? U.pct(cov.studiedMastery) +
-              ' recall on the ' +
-              U.commas(cov.studied) +
-              ' cards you have studied'
-          : U.commas(items.length) + ' cards generated from the guide'
-      )
-    );
-    hero.appendChild(heroSide);
-    page.appendChild(hero);
+    var body = U.el('div', 'atlas-body');
+    var plate = U.el('div', 'atlas-plate');
+    atlasStage(plate);
+    body.appendChild(plate);
+    atlas.appendChild(body);
 
-    // due strip
+    page.appendChild(atlas);
+
+    // due strip    // due strip
     var strip = U.el('div', 'duestrip');
     var dueText =
       due.due > 0
@@ -5592,9 +6316,10 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       : U.plural(sel.chapters, 'chapter') + ' selected';
     var noneSelected = sel.chapters === 0 ? 'Select at least one chapter to play.' : null;
 
-    var grid = U.el('div', 'modegrid');
-    grid.appendChild(
-      modeCard({
+    var MODES = [
+      {
+        // the frontal lobe, where decisions are made under time pressure
+        site: 'frontal',
         key: 'triage',
         kicker: 'ARCADE',
         badge: profile.stats.bestTriage ? 'BEST ' + U.commas(profile.stats.bestTriage) : null,
@@ -5606,10 +6331,10 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         onClick: function () {
           launch('triage', { days: chapters });
         }
-      })
-    );
-    grid.appendChild(
-      modeCard({
+      },
+      {
+        // the parietal lobe, which is where the body's map is kept
+        site: 'parietal',
         key: 'lesion',
         kicker: 'PRECISION',
         badge: profile.stats.bestLesion ? 'BEST ' + U.commas(profile.stats.bestLesion) : null,
@@ -5629,10 +6354,10 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         onClick: function () {
           launch('lesion', { days: chapters });
         }
-      })
-    );
-    grid.appendChild(
-      modeCard({
+      },
+      {
+        // the brainstem: where a deteriorating patient is actually lost
+        site: 'stem',
         key: 'boss',
         kicker: 'EMERGENCY',
         badge:
@@ -5649,10 +6374,10 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         onClick: function () {
           UI.go('bosses');
         }
-      })
-    );
-    grid.appendChild(
-      modeCard({
+      },
+      {
+        // the medial temporal lobe: memory, which is what Rounds is for
+        site: 'temporal',
         key: 'rounds',
         kicker: 'RETENTION',
         badge: due.due ? due.due + ' DUE' : null,
@@ -5664,9 +6389,19 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         onClick: function () {
           launch('rounds', { days: chapters });
         }
-      })
-    );
-    page.appendChild(grid);
+      }
+    ];
+
+    var grid = U.el('div', 'modegrid');
+    var legend = U.el('ol', 'modelegend');
+    MODES.forEach(function (cfg, i) {
+      var built = modeSite(cfg, i + 1);
+      grid.appendChild(built.pin);
+      legend.appendChild(built.item);
+    });
+    plate.appendChild(grid);
+    body.appendChild(legend);
+
     page.appendChild(setup);
 
     // weak areas

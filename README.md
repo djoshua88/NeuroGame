@@ -9,7 +9,7 @@ for retention are the same action.
 
 **1,541 questions across all 36 chapters. Zero install, zero network, zero accounts.**
 
-![the ward screen](docs/media/ward.png)
+![the ward: an anatomical plate with the four modes as numbered callouts on it](docs/media/ward.png)
 
 ## Play it
 
@@ -156,20 +156,32 @@ the page skeleton stripped, for dropping into a host that supplies its own
 `make test` drives a real browser: it plays each mode, checks the canvases are
 actually painted, verifies the profile and chapter selection survive a reload,
 confirms a scoped run serves *only* the selected chapters, measures how long
-questions actually stay answerable (failing below a five-second floor), and fails
-on any console error or layout overflow.
+questions actually stay answerable (failing below a five-second floor), samples
+the pixels under each callout on the atlas so a mode lamp can never end up
+pointing at empty background, and fails on any console error or layout
+overflow.
 
 ## Design
 
-The game looks like a mid-century clinical instrument — enamelled chassis,
-bone label plates, amber indicator lamps and phosphor, copper dials — because a
-machine you operate is a better model for a game than a dashboard is. The mode
-selector is a bank of physically different controls rather than four identical
-cards: a wide amber rocker, a red button under a hazard guard, a copper dial, a
-quiet green push-button. All of it is CSS and inline SVG, so there are still no
-assets and no webfont that can fail to load.
-[`docs/DESIGN.md`](docs/DESIGN.md) records the palette, the type and why the
-first attempt was thrown away.
+The game looks like a mid-century clinical instrument — enamelled chassis, bone
+label plates, amber indicator lamps and phosphor, copper — because a machine you
+operate is a better model for a game than a dashboard is.
+
+**The home screen is an anatomical plate.** A lateral neuraxis drawn in ink,
+its four lobes named, tracts carrying signal pulses along real pathways, and
+each region blooming amber in proportion to how well you currently recall the
+chapters it is about — so the drawing tells you where you are weak before you
+open Progress. The four modes are numbered callouts *on* the anatomy, sited
+where they belong: Triage Rush on the frontal lobe, Lesion Lock on the parietal
+where the body's map is kept, Code Neuro on the brainstem where a deteriorating
+patient is actually lost, Daily Rounds on the temporal lobe where memory is.
+Their words live in a legend beside the plate, so nothing is ever covering the
+drawing.
+
+All of it is canvas, CSS and inline SVG, so there are still no assets and no
+webfont that can fail to load. [`docs/DESIGN.md`](docs/DESIGN.md) records the
+palette, the type, the proportions a lateral brain has to hit, and the four
+attempts at drawing it that were thrown away.
 
 ## Design basis
 
@@ -186,7 +198,7 @@ desirable difficulty).
 index.html            unbundled entry point
 neurogame.html        single-file build (generated)
 content/              generated curriculum + game data
-js/                   engine (util, store, srs, pace, selection, audio, fx, deck, neuraxis, hud, quizpanel, ui)
+js/                   engine (util, store, srs, pace, selection, audio, fx, deck, atlas, neuraxis, hud, quizpanel, ui)
 js/modes/             triage, lesion, boss, rounds
 css/neurogame.css     the whole stylesheet
 tools/                parse_guide.py, build_items.py, bundle.py, smoke.mjs

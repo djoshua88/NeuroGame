@@ -206,18 +206,77 @@ legends are heavy caps on wide tracking. Readouts are monospace with tabular
 numerals. The wordmark and the pyramidal-cell mark are hand-drawn SVG paths,
 so the identity owes nothing to whatever fonts a machine happens to have.
 
-**Layout.** The mode selector is not four identical cards. It is a bank of
-physically different controls: a wide amber rocker for Triage Rush, a red
-button under a hazard-striped guard for Code Neuro, a copper dial for Lesion
-Lock, a quieter green push-button for Daily Rounds — each with its own drawn
-glyph, its own span in a twelve-column grid, and its own actuator colour. A
-real machine has exactly one big red button, and that asymmetry is what stops
-a panel reading as generated. The 36-day map is a chart of index cards with a
-red tab on today; questions are printed on a bone plate set into the machine.
+**Layout.** Repainting was not enough — told a second time that it still read
+as slop, the honest diagnosis was that the palette had changed and the skeleton
+had not. It was still top bar, hero card, stat ring, status strip, card grid,
+settings panel: the shape of a generated web app, in nicer colours. What makes
+something look designed is that somebody *drew* something, and there was no
+artwork anywhere.
 
-Everything is CSS and inline SVG — the grain, the bevels, the lamps, the
-dials, the marks — so the game is still one file with no assets and no
-webfont that could silently fail to load.
+So the home screen is now **an anatomical plate**: a lateral neuraxis in ink,
+its four lobes named and tinted, tracts carrying signal pulses along real
+pathways, and each region blooming amber in proportion to how well you actually
+recall the chapters it is about. Knowing your visual pathway lights the
+occipital lobe. The 36-day map is a chart of index cards with a red tab on
+today; questions are printed on a bone plate set into the machine.
+
+**The plate and its legend.** The four modes are numbered callouts on the
+anatomy — Triage Rush on the frontal lobe, Lesion Lock on the parietal where
+the body's map is kept, Code Neuro on the brainstem where a deteriorating
+patient is actually lost, Daily Rounds on the temporal lobe where memory is —
+and their words live in a legend beside the drawing.
+
+That split is structural, not stylistic. The first attempt floated the four
+mode cards directly on the anatomy at hand-picked percentages. It looked like
+an idea and photographed like a collision: the cards covered the drawing, their
+text ran into the chapter title, and every viewport width broke it somewhere
+new. Callouts on a plate with their text in a legend cannot collide by
+construction, the drawing gets to be seen, and the modes get room to be read.
+Hovering either half lights both, so the number is never a puzzle. The smoke
+test samples the canvas under each lamp and fails if a callout is pointing at
+empty background, because editing the drawing without moving the sites is
+exactly how that breaks.
+
+**Drawing the brain.** Four attempts, and the failures are worth recording
+because each was a different kind of wrong.
+
+1. *Procedural folding over an ellipse.* Long sweeping bezier strokes inside a
+   rounded outline. It read as a leaf with grass on it.
+2. *Offset contours from the outline's own normals.* Better as texture — gyri
+   really do run with the surface — but it failed structurally: the contours
+   faithfully traced the anterior sylvian notch inward, drawing a deep false
+   boundary that split the hemisphere into two blobs.
+3. *Authored sulci over faint generated folding.* The named sulci were right,
+   but authoring ten of them as smooth arcs of similar length produced three
+   near-parallel vertical bars over the central region that read as a barcode
+   ruled across the drawing.
+4. *What shipped.* No generated cortex at all. A brain is recognised by a
+   handful of landmarks in the right places, not by carrying the right *amount*
+   of folding, and a plate that is frankly schematic cannot be caught being
+   subtly wrong the way a near-photographic one can.
+
+The proportions turn out to be the whole game and they are unforgiving.
+Length:height about 1.5. The temporal lobe nearly two fifths of the height —
+thinner and it reads as a sausage stuck on underneath. The lateral fissure at
+about three fifths of the height, near-straight rather than bowed, or the
+temporal lobe hangs like a bag. The re-entrant from the temporal pole up and
+*backward* into the sylvian notch is the single shape that says "brain", but
+cut deep it opens a bay that detaches the temporal lobe again — in a real
+hemisphere it is a slit. The cerebellum and the upper brainstem are drawn
+clipped to *outside* the hemisphere, because in a lateral view most of the stem
+genuinely is hidden, and until their outlines were cut they read as pasted on
+top. Every fissure is struck twice, a dark line then a bone line offset above
+it: a crease needs depth, and a single flat stroke in the same ink as the
+silhouette reads as a second outline.
+
+And one colour rule: **the anatomy is all one ink, and amber means live
+signal.** An earlier pass gave the cerebrum bone, the cerebellum green and the
+brainstem amber, and the plate looked like a toy. A plate you would find in a
+textbook is monochrome; the only thing that glows is what you know.
+
+Everything is CSS, canvas and inline SVG — the grain, the bevels, the lamps,
+the plate itself — so the game is still one file with no assets and no webfont
+that could silently fail to load.
 
 ---
 

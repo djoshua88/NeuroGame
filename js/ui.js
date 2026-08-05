@@ -8,6 +8,7 @@
 
   var root = null;
   var activeMode = null;
+  var atlasStop = null;
   var current = { name: null, params: null };
 
   UI.mount = function (node) {
@@ -19,6 +20,7 @@
       activeMode.stop();
       activeMode = null;
     }
+    if (atlasStop) atlasStop();
     current = { name: name, params: params || {} };
     var fn = SCREENS[name];
     if (!fn) return UI.go('ward');
@@ -250,26 +252,26 @@
      reading as a form. */
   var MODE_GLYPH = {
     triage:
-      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#FFAB2E" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#FFAB2E" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<rect x="8" y="4" width="24" height="9" rx="2" opacity="0.35"/>' +
       '<rect x="8" y="15" width="24" height="9" rx="2" opacity="0.65"/>' +
       '<rect x="8" y="26" width="24" height="9" rx="2"/>' +
       '<path d="M4 38h32" stroke="#D63B31" stroke-dasharray="3 3"/></svg>',
     lesion:
-      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#C0824A" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#C0824A" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M6 17c0-6 5-11 12-11 7 0 12 4 12 10 0 3-1 5-3 7"/>' +
       '<path d="M6 17c0 5 3 8 7 9"/>' +
       '<circle cx="24" cy="25" r="8"/><path d="M24 15v4M24 31v4M14 25h4M30 25h4"/>' +
       '<circle cx="24" cy="25" r="1.6" fill="#C0824A"/></svg>',
     boss:
-      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#D63B31" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#D63B31" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M2 22h8l3-11 5 20 4-13 3 4h11"/>' +
       '<circle cx="20" cy="34" r="2.4" fill="#D63B31" stroke="none"/></svg>',
     rounds:
-      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#6FBF73" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#6FBF73" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<rect x="5" y="9" width="22" height="26" rx="2"/>' +
       '<path d="M10 4v6M22 4v6M5 16h22" opacity="0.7"/>' +
@@ -277,30 +279,155 @@
       '<path d="M29 23v4l3 2"/></svg>'
   };
 
-  function modeCard(cfg) {
-    var card = U.el('button', 'modecard modecard-' + cfg.key);
-    card.type = 'button';
-    var head = U.el('div', 'modecard-head');
+  /* A mode is still a place on the anatomy - Rounds at the temporal lobe
+     because that is where memory is, Code Neuro at the brainstem because that
+     is where the patient dies - but the place is a numbered callout and the
+     words live in the legend beside the plate. Both halves are buttons and
+     each lights the other, so the number is never a puzzle.
+
+     `site` names a region in NG.atlas.SITES; the pin is positioned from the
+     drawing's own coordinates, so the callout cannot drift off the anatomy
+     when the illustration is edited. */
+  function modeSite(cfg, n) {
+    var site = NG.atlas.SITES[cfg.site];
+    var pin = U.el('button', 'modepin modepin-' + cfg.key, String(n));
+    pin.type = 'button';
+    pin.style.left = ((site.x - NG.atlas.BOX.x) / NG.atlas.BOX.w) * 100 + '%';
+    pin.style.top = ((site.y - NG.atlas.BOX.y) / NG.atlas.BOX.h) * 100 + '%';
+    pin.setAttribute('aria-label', cfg.title);
+
+    var entry = U.el('button', 'modeentry modeentry-' + cfg.key);
+    entry.type = 'button';
+    entry.appendChild(U.el('span', 'modeentry-num', String(n)));
+    var head = U.el('span', 'modeentry-head');
+    head.appendChild(U.el('span', 'modeentry-title', cfg.title));
+    head.appendChild(U.el('span', 'modeentry-kicker', cfg.kicker));
     if (MODE_GLYPH[cfg.key]) head.appendChild(svg(MODE_GLYPH[cfg.key]));
-    head.appendChild(U.el('span', 'modecard-kicker', cfg.kicker));
-    if (cfg.badge) head.appendChild(U.el('span', 'modecard-badge', cfg.badge));
-    card.appendChild(head);
-    card.appendChild(U.el('div', 'modecard-title', cfg.title));
-    card.appendChild(U.el('div', 'modecard-body', cfg.body));
-    var foot = U.el('div', 'modecard-foot');
-    foot.appendChild(U.el('span', 'modecard-meta', cfg.meta));
-    foot.appendChild(U.el('span', 'modecard-go', cfg.disabled ? '' : 'PLAY →'));
-    card.appendChild(foot);
-    if (cfg.disabled) {
-      // Say why rather than just greying it out: a dead button with no reason
-      // reads as a bug.
-      card.classList.add('is-disabled');
-      card.disabled = true;
-      card.appendChild(U.el('div', 'modecard-block', cfg.disabled));
-    } else {
-      card.addEventListener('click', cfg.onClick);
+    entry.appendChild(head);
+    entry.appendChild(U.el('span', 'modeentry-body', cfg.body));
+    var foot = U.el('span', 'modeentry-foot');
+    foot.appendChild(U.el('span', 'modeentry-meta', cfg.meta));
+    if (cfg.badge) foot.appendChild(U.el('span', 'modeentry-badge', cfg.badge));
+    entry.appendChild(foot);
+
+    var pair = [pin, entry];
+    function live(on) {
+      pair.forEach(function (el) {
+        el.classList.toggle('is-live', on);
+      });
     }
-    return card;
+    pair.forEach(function (el) {
+      el.addEventListener('mouseenter', function () { live(true); });
+      el.addEventListener('mouseleave', function () { live(false); });
+      el.addEventListener('focus', function () { live(true); });
+      el.addEventListener('blur', function () { live(false); });
+    });
+
+    if (cfg.disabled) {
+      pair.forEach(function (el) {
+        el.classList.add('is-disabled');
+        el.disabled = true;
+      });
+      entry.appendChild(U.el('span', 'modeentry-block', cfg.disabled));
+    } else {
+      pair.forEach(function (el) {
+        el.addEventListener('click', cfg.onClick);
+      });
+    }
+
+    var li = U.el('li');
+    li.appendChild(entry);
+    return { pin: pin, item: li };
+  }
+
+  /* The living plate behind the modes. Static ink is rendered once and
+     blitted; only the pulses and the mastery bloom cost anything per frame. */
+  function atlasStage(host) {
+    var canvas = U.el('canvas', 'atlas-canvas');
+    host.appendChild(canvas);
+
+    var ctx = canvas.getContext('2d');
+    var plate = null;
+    var pw = 0;
+    var ph = 0;
+    var pulses = NG.atlas.makePulses(15);
+    var raf = null;
+    var last = performance.now();
+    var levels = masteryBySite();
+
+    function resize() {
+      var rect = canvas.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = Math.max(1, Math.round(rect.width));
+      var h = Math.max(1, Math.round(rect.height));
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pw = w;
+      ph = h;
+      plate = NG.atlas.renderPlate(w, h, dpr);
+    }
+
+    function frame(now) {
+      var dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      // The stage is built before it is in the document, so the first measure
+      // reads 0x0. Re-measure whenever the box differs from what we drew for,
+      // which also covers layout changes the resize event never fires for.
+      var rect = canvas.getBoundingClientRect();
+      if (Math.round(rect.width) !== pw || Math.round(rect.height) !== ph) resize();
+      ctx.clearRect(0, 0, pw, ph);
+      var T = NG.atlas.transform(pw, ph);
+      NG.atlas.drawGlow(ctx, T, levels, now / 1000);
+      if (plate) ctx.drawImage(plate, 0, 0, pw, ph);
+      NG.atlas.drawPulses(ctx, T, pulses, dt);
+      raf = requestAnimationFrame(frame);
+    }
+
+    resize();
+    var offResize = U.on(window, 'resize', resize);
+    raf = requestAnimationFrame(frame);
+
+    // The ward is torn down on every navigation; stop the loop with it.
+    atlasStop = function () {
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      offResize();
+      atlasStop = null;
+    };
+    return canvas;
+  }
+
+  /* Map per-chapter recall onto the regions those chapters are about, so the
+     drawing lights up where you are actually strong.
+
+     The keys are the atlas's own region names, and only chapters that really
+     belong to a region are listed. Days 1, 29, 34, 35 and 36 - the method, the
+     cell biology, the test-selection and treatment chapters, the final review -
+     are not about a place, so they light nothing rather than being forced onto
+     one. */
+  var SITE_DAYS = {
+    frontal: [2, 4, 8, 10, 30, 33],
+    parietal: [3, 5, 9, 22],
+    temporal: [6, 19, 20, 32],
+    occipital: [7, 21],
+    stem: [11, 12, 17, 18, 24, 31],
+    cerebellum: [13, 25, 27],
+    cord: [14, 15, 16, 23, 26, 28]
+  };
+
+  function masteryBySite() {
+    var byDay = NG.srs.dayMastery(NG.deck.all());
+    var out = {};
+    Object.keys(SITE_DAYS).forEach(function (site) {
+      var days = SITE_DAYS[site];
+      var sum = 0;
+      days.forEach(function (d) {
+        sum += (byDay[d] || { mastery: 0 }).mastery;
+      });
+      out[site] = days.length ? sum / days.length : 0;
+    });
+    return out;
   }
 
   function launch(modeKey, params) {
@@ -340,71 +467,36 @@
 
     var page = U.el('div', 'page page-ward');
 
-    // hero
-    var hero = U.el('section', 'hero');
-    var heroMain = U.el('div', 'hero-main');
-    heroMain.appendChild(U.el('div', 'hero-kicker', 'ON CALL'));
-    heroMain.appendChild(
-      U.el('h1', 'hero-title', todayInfo ? todayInfo.title : 'Neurology and Neuroscience')
-    );
-    var heroMeta = U.el('div', 'hero-meta');
+    /* The atlas: the plate is the screen and the modes are callouts on it. */
+    var atlas = U.el('section', 'atlas');
+
+    var head = U.el('header', 'atlas-head');
+    var todayLine = U.el('div', 'atlas-today');
     if (sch.todayDay) {
-      heroMeta.appendChild(U.el('span', 'pill pill-day', 'DAY ' + U.pad2(sch.todayDay) + ' of 36'));
-    }
-    if (todayInfo && todayInfo.tags && todayInfo.tags['Dimension 1']) {
-      heroMeta.appendChild(U.el('span', 'pill', 'ABPN ' + todayInfo.tags['Dimension 1']));
-    }
-    if (sch.examIn != null) {
-      heroMeta.appendChild(
-        U.el(
-          'span',
-          'pill ' + (sch.examIn <= 7 ? 'pill-hot' : ''),
-          sch.examIn > 0
-            ? sch.examIn + ' days to the exam'
-            : sch.examIn === 0
-              ? 'Exam is today'
-              : 'Exam has passed'
-        )
+      todayLine.appendChild(U.el('span', 'atlas-day', 'Day ' + U.pad2(sch.todayDay)));
+      todayLine.appendChild(
+        U.el('h1', 'atlas-chapter', todayInfo ? todayInfo.title : '')
       );
     }
-    heroMain.appendChild(heroMeta);
+    head.appendChild(todayLine);
 
-    var streakLine = U.el('div', 'hero-streak');
-    streakLine.appendChild(
-      U.el('span', 'hero-streak-num', String(profile.streak.count || 0))
-    );
-    streakLine.appendChild(
-      U.el(
-        'span',
-        'hero-streak-text',
-        (profile.streak.count === 1 ? 'day' : 'days') + ' in a row  ·  ' +
-          U.commas(profile.stats.answered) + ' questions answered  ·  ' +
-          (profile.stats.answered
-            ? Math.round((profile.stats.right / profile.stats.answered) * 100) + '% lifetime accuracy'
-            : 'no answers yet')
-      )
-    );
-    heroMain.appendChild(streakLine);
-    hero.appendChild(heroMain);
+    if (sch.examIn != null && sch.examIn > 0) {
+      var countdown = U.el('div', 'atlas-countdown');
+      countdown.appendChild(U.el('span', 'atlas-countdown-num', String(sch.examIn)));
+      countdown.appendChild(U.el('span', 'atlas-countdown-label', 'days to the exam'));
+      head.appendChild(countdown);
+    }
+    atlas.appendChild(head);
 
-    var heroSide = U.el('div', 'hero-side');
-    var cov = NG.srs.coverage(items);
-    heroSide.appendChild(
-      masteryRing(
-        mastery,
-        'GUIDE',
-        cov.studied
-          ? U.pct(cov.studiedMastery) +
-              ' recall on the ' +
-              U.commas(cov.studied) +
-              ' cards you have studied'
-          : U.commas(items.length) + ' cards generated from the guide'
-      )
-    );
-    hero.appendChild(heroSide);
-    page.appendChild(hero);
+    var body = U.el('div', 'atlas-body');
+    var plate = U.el('div', 'atlas-plate');
+    atlasStage(plate);
+    body.appendChild(plate);
+    atlas.appendChild(body);
 
-    // due strip
+    page.appendChild(atlas);
+
+    // due strip    // due strip
     var strip = U.el('div', 'duestrip');
     var dueText =
       due.due > 0
@@ -448,9 +540,10 @@
       : U.plural(sel.chapters, 'chapter') + ' selected';
     var noneSelected = sel.chapters === 0 ? 'Select at least one chapter to play.' : null;
 
-    var grid = U.el('div', 'modegrid');
-    grid.appendChild(
-      modeCard({
+    var MODES = [
+      {
+        // the frontal lobe, where decisions are made under time pressure
+        site: 'frontal',
         key: 'triage',
         kicker: 'ARCADE',
         badge: profile.stats.bestTriage ? 'BEST ' + U.commas(profile.stats.bestTriage) : null,
@@ -462,10 +555,10 @@
         onClick: function () {
           launch('triage', { days: chapters });
         }
-      })
-    );
-    grid.appendChild(
-      modeCard({
+      },
+      {
+        // the parietal lobe, which is where the body's map is kept
+        site: 'parietal',
         key: 'lesion',
         kicker: 'PRECISION',
         badge: profile.stats.bestLesion ? 'BEST ' + U.commas(profile.stats.bestLesion) : null,
@@ -485,10 +578,10 @@
         onClick: function () {
           launch('lesion', { days: chapters });
         }
-      })
-    );
-    grid.appendChild(
-      modeCard({
+      },
+      {
+        // the brainstem: where a deteriorating patient is actually lost
+        site: 'stem',
         key: 'boss',
         kicker: 'EMERGENCY',
         badge:
@@ -505,10 +598,10 @@
         onClick: function () {
           UI.go('bosses');
         }
-      })
-    );
-    grid.appendChild(
-      modeCard({
+      },
+      {
+        // the medial temporal lobe: memory, which is what Rounds is for
+        site: 'temporal',
         key: 'rounds',
         kicker: 'RETENTION',
         badge: due.due ? due.due + ' DUE' : null,
@@ -520,9 +613,19 @@
         onClick: function () {
           launch('rounds', { days: chapters });
         }
-      })
-    );
-    page.appendChild(grid);
+      }
+    ];
+
+    var grid = U.el('div', 'modegrid');
+    var legend = U.el('ol', 'modelegend');
+    MODES.forEach(function (cfg, i) {
+      var built = modeSite(cfg, i + 1);
+      grid.appendChild(built.pin);
+      legend.appendChild(built.item);
+    });
+    plate.appendChild(grid);
+    body.appendChild(legend);
+
     page.appendChild(setup);
 
     // weak areas
