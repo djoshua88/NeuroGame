@@ -188,10 +188,6 @@
       head.textContent = correct ? 'LOCKED' : nodeId ? 'WRONG SITE' : 'TIME OUT';
       verdict.appendChild(head);
 
-      var line = U.el('div', 'verdict-answer');
-      line.textContent = st.current.answer;
-      verdict.appendChild(line);
-
       if (!correct) {
         var target = U.el('div', 'verdict-target');
         target.textContent =
@@ -199,10 +195,7 @@
           (nodeId ? '   (you picked ' + NX.label(nodeId) + ')' : '');
         verdict.appendChild(target);
       }
-      if (st.current.why) verdict.appendChild(U.el('div', 'verdict-why', st.current.why));
-      var src = U.el('div', 'verdict-src');
-      src.textContent = 'Day ' + st.current.day + ' - ' + st.current.topic;
-      verdict.appendChild(src);
+      NG.explain(verdict, st.current);
       verdict.hidden = false;
     }
 

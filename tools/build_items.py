@@ -5,23 +5,26 @@ Design rules, in priority order:
 
 1. **Never invent medical content.** Every stem, answer, distractor and
    explanation is text lifted from the study guide. The generator only decides
-   which true statement to ask about and which *other true statements* to offer
-   as wrong answers.
+   which true statement to ask about, which *other true statements* to offer as
+   wrong answers, and how to phrase the question around them.
 
-2. **Distractors come from siblings.** The guide's tables are discrimination
-   tables - "Site | Characteristic pattern | Why", "Feature | Myasthenia gravis
-   | Lambert-Eaton". Offering the other rows (or the other columns) as
-   distractors reproduces exactly the discrimination the board exam tests, and
-   guarantees the distractors are plausible without being correct.
+2. **Every question must stand on its own.** A table row means something only
+   inside its table. "Praxis - test?" is a fragment; "Bedside tests: praxis -
+   which test?" is a question. Each stem therefore carries the column it is
+   asking about and each item carries its section as context.
 
-3. **Match distractor length to the answer.** In hand-written MCQs the longest
-   option is correct far more often than chance; a player who notices that stops
-   learning neurology and starts learning the generator. Candidates are ranked
-   by closeness in length so the options look interchangeable.
+3. **Every explanation must be complete.** Restating the key is not an
+   explanation. Each item ships the full row it came from *and* a line for each
+   distractor saying what that distractor actually belongs to, so a miss teaches
+   the discrimination instead of just marking you wrong.
 
-4. **Reject near-duplicates.** A distractor that paraphrases the key makes the
-   item unanswerable. Token-level Jaccard similarity above a threshold is
-   dropped.
+4. **Distractors are siblings.** The guide is full of discrimination tables;
+   offering the other rows (or the other columns of the same row) reproduces
+   exactly the discrimination the board exam tests.
+
+5. **Match distractor length to the key**, so the longest option is not
+   reliably correct, and **reject near-duplicates**, so the key is never
+   paraphrased by a distractor.
 
 Output: content/gamedata.js (a classic script assigning window.NG_DATA, so the
 game runs from file:// with no server and no build step).
@@ -44,17 +47,31 @@ OPTIONS = 4
 MIN_OPTIONS = 3
 SIM_REJECT = 0.62  # token-Jaccard above this = too close to the key
 
-# Sections that are bibliography / scaffolding rather than learnable content.
 SKIP_SECTIONS = {"source key and scope", "36-day calendar", "abpn blueprint map"}
 SKIP_HEADERS = {("code", "source")}
 
-# 3-column tables that compare two entities rather than mapping A->B.
-# Keyed by header signature so the list survives reordering of the document.
+# Matrices where the *columns* are the entities being compared and the first
+# column labels the feature ("Feature | Myasthenia gravis | Lambert-Eaton").
+# Every other multi-column table is the opposite - the rows are the entities and
+# the columns are their attributes - and is handled as a plain lookup table.
+# Getting this backwards produced items like "Cells - tB/fungal?" whose options
+# mixed a cell description with a protein and a glucose value.
 CONTRAST_SIGNATURES = {
+    ("feature", "upper motor neuron lesion", "lower motor neuron lesion"),
+    ("feature", "demyelinating", "axonal"),
+    ("feature", "myasthenia gravis", "lambert-eaton"),
+    ("feature", "cerebellar", "sensory", "vestibular"),
+    ("pattern", "bulbar lmn", "pseudobulbar bilateral umn", "myasthenic bulbar"),
     ("pattern", "cortex", "subcortex/white matter"),
-    ("mimic", "features favoring mimic", "features favoring epileptic seizure"),
-    ("syndrome", "motor", "sensory/autonomic"),
 }
+
+# Columns holding a caveat or refinement rather than a fact about the subject.
+# Fine to ask forwards ("what is the trap?"), useless as a reverse clue.
+NO_REVERSE = re.compile(
+    r"refinement|board concept|caveat|limitation|trap|^why$|do not delay|"
+    r"key refinement|board discriminator|think$",
+    re.I,
+)
 
 STOPWORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "can", "for", "from", "in",
@@ -83,20 +100,61 @@ def similarity(a: str, b: str) -> float:
     return len(ta & tb) / len(ta | tb)
 
 
+def too_similar(a: str, b: str) -> bool:
+    """Reject look-alike options.
+
+    Three ways two options fail to be distinguishable:
+      * one is wholly contained in the other - "Contralateral homonymous
+        hemianopia" offered alongside "Contralateral homonymous hemianopia,
+        often congruous" is two correct answers, not a discrimination;
+      * a short pair shares half its words ("Preserved" / "Relatively
+        preserved");
+      * a long pair shares most of them.
+    """
+    ta, tb = tokens(a), tokens(b)
+    if ta and tb and (ta <= tb or tb <= ta):
+        return True
+    score = similarity(a, b)
+    short = max(len(a), len(b)) <= 34
+    return score > (0.44 if short else SIM_REJECT)
+
+
+ACRONYM = re.compile(r"^[A-Z][A-Z0-9/&-]*[A-Z0-9]\b")
+
+
 def lower_first(text: str) -> str:
-    """Lower-case a column header for use mid-sentence, keeping acronyms."""
-    text = text.strip()
+    """Lower-case a header for mid-sentence use, protecting acronyms.
+
+    "TB/fungal" must not become "tB/fungal": the old check tested the whole
+    first word for isupper(), which a mixed token like that fails.
+    """
+    text = (text or "").strip()
     if not text:
         return text
-    words = text.split()
-    if len(words[0]) > 1 and words[0].isupper():
+    if ACRONYM.match(text):
         return text
     return text[0].lower() + text[1:]
 
 
+def strip_period(text: str) -> str:
+    return (text or "").strip().rstrip(".").strip()
+
+
 def sentence(text: str) -> str:
-    text = text.strip().rstrip(".")
-    return text
+    """One clean sentence, ending in exactly one full stop."""
+    text = (text or "").strip()
+    if not text:
+        return ""
+    if text[-1] in ".!?":
+        return text
+    return text + "."
+
+
+def is_plural(header: str) -> bool:
+    h = norm(header).split("/")[-1].strip()
+    if not h.endswith("s"):
+        return False
+    return not h.endswith(("ss", "us", "is"))
 
 
 def tier_of(stem: str, options: Iterable[str]) -> int:
@@ -104,18 +162,87 @@ def tier_of(stem: str, options: Iterable[str]) -> int:
     opts = list(options)
     longest = max((len(o) for o in opts), default=0)
     load = len(stem) + longest * 2
-    for cut, tier in ((90, 1), (170, 2), (280, 3), (420, 4)):
+    for cut, tier in ((110, 1), (190, 2), (300, 3), (440, 4)):
         if load < cut:
             return tier
     return 5
 
 
 # --------------------------------------------------------------------------
+# question phrasing
+# --------------------------------------------------------------------------
+
+
+# Headers the guide wrote as instructions rather than nouns; "what is the
+# think?" is not a question.
+HEADER_PHRASE = {
+    "think": "what should you think of first?",
+    "think first": "what should you think of first?",
+    "why": "why is that the pattern?",
+    "do not delay for": "what should you not delay for?",
+}
+
+# Bare properties whose value is a description. "Conduction - what is the
+# repetition?" is not English; "what is repetition like?" is. Every other
+# single-word header ("localization", "test", "mechanism") wants "the".
+DESCRIPTIVE_ATTRS = {
+    "comprehension", "fluency", "repetition", "speech", "tongue", "motor",
+    "sensory", "cells", "protein", "glucose", "tone", "reflexes", "atrophy",
+    "fasciculations", "distribution", "weakness",
+}
+
+
+def ask_forward(subject: str, header: str) -> str:
+    """"Vermis - what is the primary role?" rather than "Vermis - primary role?"."""
+    subject = strip_period(subject)
+    head = lower_first(strip_period(header))
+    key = norm(header)
+    if key in HEADER_PHRASE:
+        return f"{subject} - {HEADER_PHRASE[key]}"
+    if key in DESCRIPTIVE_ATTRS:
+        return f"{subject} - what are {head} like?" if is_plural(header) else (
+            f"{subject} - what is {head} like?"
+        )
+    verb = "are" if is_plural(header) else "is"
+    return f"{subject} - what {verb} the {head}?"
+
+
+def ask_reverse(subject_header: str, value_header: str, value: str) -> str:
+    """Label the clue with its column, or the value is uninterpretable alone.
+
+    "Neoplastic, abscess, immune-mediated, compression" means nothing until you
+    know it is the *think-first* column of a tempo table.
+    """
+    return (
+        f"{strip_period(value_header)} - {strip_period(value)}. "
+        f"Which {lower_first(strip_period(subject_header))} is this?"
+    )
+
+
+def ask_attribute(section: str, attribute: str, entity: str) -> str:
+    """Contrast matrix, given the entity: which value does it show?
+
+    The comparison itself goes in the stem. Without it the options are three
+    bare names with nothing saying what they are being compared on.
+    """
+    return (
+        f"{strip_period(section)} - {lower_first(strip_period(attribute))}: "
+        f"which of these describes {lower_first(strip_period(entity))}?"
+    )
+
+
+def ask_which_entity(section: str, attribute: str, value: str) -> str:
+    """Contrast matrix, given a value: which entity shows it?"""
+    return (
+        f"{strip_period(section)} - {lower_first(strip_period(attribute))}: "
+        f"{strip_period(value)}. Which one is this?"
+    )
+
+
+# --------------------------------------------------------------------------
 # neuraxis classification (for the localisation map mode)
 # --------------------------------------------------------------------------
 
-# Ordered most-specific first: the first pattern that matches wins, so
-# "internal capsule" is not swallowed by a looser "capsule"/"cortex" rule.
 NEURAXIS = [
     ("nmj", r"neuromuscular junction|\bnmj\b|myasthen|lambert-eaton|presynaptic (?:calcium|terminal)"),
     ("muscle", r"\bmyopath|\bmuscle\b|muscular dystroph|myositis|rhabdomyol"),
@@ -160,48 +287,17 @@ NEURAXIS_LABEL = {
     "diffuse": "Diffuse / multifocal",
 }
 
-
-# "cortex" and "brainstem" are real classifications but useless as *map
-# targets*: a player told "dominant hemisphere" cannot know whether the game
-# wants the generic cortex blob or the frontal lobe sitting inside it. They
-# stay out of the localisation mode and are still drilled everywhere else.
 UNMAPPABLE = {"cortex", "brainstem"}
 
-
-def classify_neuraxis(text: str) -> str | None:
-    low = norm(text)
-    for node, pattern in NEURAXIS:
-        if re.search(pattern, low):
-            return node
-    return None
-
-
-# Column headers whose cells name a *place on the neuraxis*. Only these feed
-# the localisation map; a "Syndrome" or "Pattern" column can classify to a
-# region without the question actually asking where the lesion is.
 LOCALIZATION_COLUMNS = {
-    "localization",
-    "common localization",
-    "what it can localize",
-    "localization mechanism",
-    "localization clue",
-    "site",
-    "level",
-    "region",
-    "region circuit",
-    "side region",
-    "cerebellar region",
-    "structures",
-    "lesion",
-    "territory",
+    "localization", "common localization", "what it can localize",
+    "localization mechanism", "localization clue", "site", "level", "region",
+    "region circuit", "side region", "cerebellar region", "structures",
+    "lesion", "territory",
 }
-
-# A terse answer names a place; a long one describes a syndrome.
-TERSE_LOCALIZATION = 62
 
 
 def map_nodes_in(text: str) -> set[str]:
-    """Every distinct mappable node named anywhere in the text."""
     low = norm(text)
     found = set()
     for node, pattern in NEURAXIS:
@@ -212,28 +308,16 @@ def map_nodes_in(text: str) -> set[str]:
     return found
 
 
-def map_node(answer: str, *, long_ok: bool = False, terse: bool = False) -> str | None:
-    """Node for the localisation map, derived from the *answer* only.
-
-    The map asks "where is the lesion", so the thing being clicked has to be
-    what the key names. Two rules keep the mode honest:
-
-    * derive from the answer, never from the stem or row subject - otherwise
-      the correct target is not the stated answer;
-    * reject answers naming more than one region ("Internal capsule or pons"),
-      because on a clickable map those have two right answers.
-    """
-    answer = answer.strip()
+def map_node(answer: str, *, long_ok: bool = False) -> str | None:
+    """Node for the localisation map, derived from the *answer* only, and only
+    when the answer names exactly one region."""
+    answer = (answer or "").strip()
     if not answer:
-        return None
-    if terse and len(answer) > TERSE_LOCALIZATION:
         return None
     if len(answer) > 110 and not long_ok:
         return None
     nodes = map_nodes_in(answer)
-    if len(nodes) != 1:
-        return None
-    return nodes.pop()
+    return nodes.pop() if len(nodes) == 1 else None
 
 
 def localization_column(header: str) -> bool:
@@ -245,11 +329,23 @@ def localization_column(header: str) -> bool:
 # --------------------------------------------------------------------------
 
 
+class Candidate:
+    """A possible distractor plus a line explaining what it actually belongs to."""
+
+    __slots__ = ("text", "note")
+
+    def __init__(self, text: str, note: str | None = None):
+        self.text = (text or "").strip()
+        self.note = note
+
+
 class ItemBuilder:
     def __init__(self) -> None:
         self.items: list[dict[str, Any]] = []
         self._seen: set[tuple[str, str]] = set()
-        self._dropped = 0
+        self.dropped_thin = 0
+        self.dropped_quality = 0
+        self.drop_reasons: dict[str, int] = {}
 
     def add(
         self,
@@ -259,13 +355,13 @@ class ItemBuilder:
         section: str,
         stem: str,
         answer: str,
-        pools: list[list[str]],
-        why: str = "",
+        pools: list[list[Candidate]],
+        why_answer: str,
+        why_detail: str = "",
         lead: str = "",
         node: str | None = None,
         max_options: int = OPTIONS,
     ) -> bool:
-        """Assemble one item; returns False if it could not be made valid."""
         stem, answer = stem.strip(), answer.strip()
         if not stem or not answer or len(answer) < 2:
             return False
@@ -274,41 +370,50 @@ class ItemBuilder:
         if key in self._seen:
             return False
 
-        distractors = self._pick_distractors(answer, pools, max_options - 1)
-        if len(distractors) < MIN_OPTIONS - 1:
-            self._dropped += 1
+        chosen = self._pick_distractors(answer, pools, max_options - 1)
+        if len(chosen) < MIN_OPTIONS - 1:
+            self.dropped_thin += 1
             return False
 
-        options = [answer] + distractors
+        options = [answer] + [c.text for c in chosen]
+
+        item = {
+            "id": f"{kind[:2]}{len(self.items):04d}",
+            "k": kind,
+            "d": day["day"],
+            "t": day["title"],
+            "s": section,
+            "g": day.get("tags", {}).get("Dimension 1", ""),
+            "lead": lead,
+            "q": stem,
+            "o": options,
+            "a": 0,
+            # Structured explanation: the key in full, the rest of its row, and
+            # a line per distractor saying where that distractor belongs.
+            "why": {
+                "a": sentence(why_answer),
+                "d": sentence(why_detail) if why_detail else "",
+                "c": [sentence(c.note) for c in chosen if c.note],
+            },
+            "tier": tier_of(stem, options),
+        }
+        if node:
+            item["node"] = node
+
+        problem = quality_problem(item)
+        if problem:
+            self.dropped_quality += 1
+            self.drop_reasons[problem] = self.drop_reasons.get(problem, 0) + 1
+            return False
+
         self._seen.add(key)
-        self.items.append(
-            {
-                "id": f"{kind[:2]}{len(self.items):04d}",
-                "k": kind,
-                "d": day["day"],
-                "t": day["title"],
-                "s": section,
-                "g": day.get("tags", {}).get("Dimension 1", ""),
-                "lead": lead,
-                "q": stem,
-                "o": options,
-                "a": 0,
-                "why": why.strip(),
-                "tier": tier_of(stem, options),
-                **({"node": node} if node else {}),
-            }
-        )
+        self.items.append(item)
         return True
 
     def _pick_distractors(
-        self, answer: str, pools: list[list[str]], want: int
-    ) -> list[str]:
-        """Draw from pools in priority order, preferring similar-length text.
-
-        Length matching matters: if the key is reliably the longest option the
-        item stops testing neurology.
-        """
-        chosen: list[str] = []
+        self, answer: str, pools: list[list[Candidate]], want: int
+    ) -> list[Candidate]:
+        chosen: list[Candidate] = []
         used = {norm(answer)}
         target = len(answer)
         for pool in pools:
@@ -316,24 +421,55 @@ class ItemBuilder:
                 break
             candidates = []
             for cand in pool:
-                cand = cand.strip()
-                n = norm(cand)
-                if not n or n in used or len(cand) < 2:
+                n = norm(cand.text)
+                if not n or n in used or len(cand.text) < 2:
                     continue
-                if similarity(cand, answer) > SIM_REJECT:
-                    continue
-                if any(similarity(cand, c) > SIM_REJECT for c in chosen):
+                if too_similar(cand.text, answer):
                     continue
                 candidates.append(cand)
-            candidates.sort(key=lambda c: abs(len(c) - target))
+            candidates.sort(key=lambda c: abs(len(c.text) - target))
             for cand in candidates:
                 if len(chosen) >= want:
                     break
-                if any(similarity(cand, c) > SIM_REJECT for c in chosen):
+                if any(too_similar(cand.text, c.text) for c in chosen):
+                    continue
+                if norm(cand.text) in used:
                     continue
                 chosen.append(cand)
-                used.add(norm(cand))
+                used.add(norm(cand.text))
         return chosen
+
+
+# --------------------------------------------------------------------------
+# quality gate
+# --------------------------------------------------------------------------
+
+BAD_STEM = re.compile(r"\s-\s*\?|\?\s*\?|^\W|\bnan\b", re.I)
+
+
+def quality_problem(item: dict[str, Any]) -> str | None:
+    """Reject anything that would read as broken to a player."""
+    stem = item["q"]
+    if not stem.endswith("?"):
+        return "stem is not a question"
+    if len(stem) < 18:
+        return "stem too short"
+    if BAD_STEM.search(stem):
+        return "malformed stem"
+    if re.search(r"\b[a-z][A-Z]", stem):  # "tB/fungal"
+        return "broken capitalisation"
+    if not item["why"]["a"]:
+        return "no explanation"
+    opts = item["o"]
+    seen = set()
+    for opt in opts:
+        n = norm(opt)
+        if not n:
+            return "empty option"
+        if n in seen:
+            return "duplicate option"
+        seen.add(n)
+    return None
 
 
 # --------------------------------------------------------------------------
@@ -341,7 +477,7 @@ class ItemBuilder:
 # --------------------------------------------------------------------------
 
 
-def usable_tables(curriculum: dict[str, Any]) -> list[tuple[dict, str, dict]]:
+def usable_tables(curriculum: dict[str, Any]):
     out = []
     for day in curriculum["days"]:
         for section in day["sections"]:
@@ -349,204 +485,246 @@ def usable_tables(curriculum: dict[str, Any]) -> list[tuple[dict, str, dict]]:
                 continue
             for table in section["tables"]:
                 sig = tuple(h.lower() for h in table["header"])
-                if sig in SKIP_HEADERS:
-                    continue
-                if len(table["rows"]) < 2:
+                if sig in SKIP_HEADERS or len(table["rows"]) < 2:
                     continue
                 out.append((day, section["title"], table))
     return out
 
 
-def is_matrix(table: dict[str, Any]) -> bool:
-    sig = tuple(h.lower() for h in table["header"])
-    if table["cols"] >= 4:
-        return True
-    if table["cols"] == 3 and sig[0] in ("feature",):
-        return True
-    return sig in CONTRAST_SIGNATURES
+def is_contrast(table: dict[str, Any]) -> bool:
+    return tuple(h.lower() for h in table["header"]) in CONTRAST_SIGNATURES
 
 
-def build_mapping_items(builder: ItemBuilder, tables) -> None:
-    """A->B lookup tables: ask forward and backward, distractors = sibling rows."""
-    # Fallback pool for thin tables. Keyed by the *whole* header signature plus
-    # the column index, not by the column name alone: two tables can both have
-    # a "System" column while meaning ascending sensory systems in one and
-    # neurotransmitter systems in the other, and borrowing across them yields
-    # distractors nobody would ever pick.
-    by_header: dict[tuple, list[str]] = {}
-    for _day, _sec, table in tables:
-        if is_matrix(table):
-            continue
-        sig = tuple(norm(h) for h in table["header"])
-        for col in range(table["cols"]):
-            by_header.setdefault((sig, col), []).extend(
-                r[col] for r in table["rows"] if len(r) > col and r[col]
-            )
+def answer_line(header: list[str], row: list[str], col: int) -> str:
+    """The fact the question asked about, stated in full."""
+    return (
+        f"{strip_period(row[0])} - {lower_first(strip_period(header[col]))}: "
+        f"{strip_period(row[col])}"
+    )
 
+
+def detail_line(header: list[str], row: list[str], skip: int) -> str:
+    """The rest of the row: what else the guide says about this subject."""
+    parts = [
+        f"{strip_period(header[i])}: {strip_period(row[i])}"
+        for i in range(1, len(header))
+        if i != skip and i < len(row) and row[i]
+    ]
+    return "; ".join(parts)
+
+
+def build_lookup_items(builder: ItemBuilder, tables) -> None:
+    """Row-per-entity tables: ask each attribute forwards and backwards."""
     for day, sec, table in tables:
-        if is_matrix(table):
+        if is_contrast(table):
             continue
         header = table["header"]
-        sig = tuple(norm(h) for h in header)
-        rows = [r for r in table["rows"] if all(r[: table["cols"]])]
+        cols = table["cols"]
+        rows = [r for r in table["rows"] if r[0] and any(r[1:cols])]
         if len(rows) < 2:
             continue
-        same_day_cols: dict[int, list[str]] = {
-            c: [r[c] for r in rows] for c in range(table["cols"])
-        }
-
-        def unique_in_column(col: int, value: str) -> bool:
-            """A reverse lookup is only fair if the clue maps to one row."""
-            return sum(1 for r in rows if norm(r[col]) == norm(value)) == 1
 
         for idx, row in enumerate(rows):
-            siblings = {c: [r[c] for j, r in enumerate(rows) if j != idx] for c in same_day_cols}
             subject = row[0]
-            third = row[2] if table["cols"] > 2 else ""
+            others = [r for j, r in enumerate(rows) if j != idx]
 
-            # forward: subject -> column 1
-            builder.add(
-                kind="map",
-                day=day,
-                section=sec,
-                lead=subject,
-                stem=f"{sentence(subject)} - {lower_first(header[1])}?",
-                answer=row[1],
-                why=f"{sentence(subject)}: {sentence(row[1])}"
-                + (f". {sentence(third)}." if third else "."),
-                pools=[siblings[1], by_header.get((sig, 1), [])],
-                node=map_node(row[1]) if localization_column(header[1]) else None,
-            )
+            for col in range(1, cols):
+                if col >= len(row) or not row[col]:
+                    continue
+                value = row[col]
 
-            # reverse: column 1 -> subject, only when the clue is unambiguous
-            if unique_in_column(1, row[1]):
+                # forward: subject -> this attribute
                 builder.add(
-                    kind="map",
+                    kind="lookup",
                     day=day,
                     section=sec,
-                    stem=f"Which {lower_first(header[0])} shows this? — {sentence(row[1])}",
-                    answer=subject,
-                    why=f"{sentence(subject)}: {sentence(row[1])}"
-                    + (f". {sentence(third)}." if third else "."),
-                    pools=[siblings[0], by_header.get((sig, 0), [])],
-                    node=map_node(subject) if localization_column(header[0]) else None,
+                    lead="",
+                    stem=ask_forward(subject, header[col]),
+                    answer=value,
+                    why_answer=answer_line(header, row, col),
+                    why_detail=detail_line(header, row, col),
+                    pools=[
+                        [
+                            Candidate(
+                                r[col],
+                                f"{strip_period(r[col])} - that is {lower_first(strip_period(r[0]))}",
+                            )
+                            for r in others
+                            if col < len(r) and r[col]
+                        ]
+                    ],
+                    node=map_node(value) if localization_column(header[col]) else None,
                 )
 
-            # third column, when it carries its own fact
-            if table["cols"] > 2 and third:
-                builder.add(
-                    kind="map",
-                    day=day,
-                    section=sec,
-                    lead=subject,
-                    stem=f"{sentence(subject)} - {lower_first(header[2])}?",
-                    answer=third,
-                    why=f"{sentence(subject)}: {sentence(row[1])}. {sentence(third)}.",
-                    pools=[siblings[2], by_header.get((sig, 2), [])],
-                    node=map_node(third) if localization_column(header[2]) else None,
-                )
+                # reverse: this attribute -> subject
+                unique = sum(1 for r in rows if col < len(r) and norm(r[col]) == norm(value)) == 1
+                if unique and not NO_REVERSE.search(header[col]):
+                    builder.add(
+                        kind="lookup",
+                        day=day,
+                        section=sec,
+                        lead="",
+                        stem=ask_reverse(header[0], header[col], value),
+                        answer=subject,
+                        why_answer=answer_line(header, row, col),
+                        why_detail=detail_line(header, row, col),
+                        pools=[
+                            [
+                                Candidate(
+                                    r[0],
+                                    f"{strip_period(r[0])} - {lower_first(strip_period(header[col]))}: "
+                                    f"{strip_period(r[col])}"
+                                    if col < len(r) and r[col]
+                                    else None,
+                                )
+                                for r in others
+                            ]
+                        ],
+                        node=map_node(subject) if localization_column(header[0]) else None,
+                    )
 
 
-def build_matrix_items(builder: ItemBuilder, tables) -> None:
-    """Discrimination matrices: the other columns of the same row are the
-    single best distractor set in the whole corpus."""
+def build_contrast_items(builder: ItemBuilder, tables) -> None:
+    """Column-per-entity matrices: the sharpest discriminations in the guide."""
     for day, sec, table in tables:
-        if not is_matrix(table):
+        if not is_contrast(table):
             continue
         header = table["header"]
         entities = header[1:]
-        rows = [r for r in table["rows"] if r[0]]
-        for row in rows:
-            feature = row[0]
-            values = row[1 : 1 + len(entities)]
-            present = [(e, v) for e, v in zip(entities, values) if v]
+        for row in table["rows"]:
+            if not row[0]:
+                continue
+            attribute = row[0]
+            present = [
+                (e, row[i + 1])
+                for i, e in enumerate(entities)
+                if i + 1 < len(row) and row[i + 1]
+            ]
             if len(present) < 2:
                 continue
 
             for entity, value in present:
-                others = [v for e, v in present if e != entity]
-                same_row_note = "; ".join(f"{e}: {sentence(v)}" for e, v in present)
-
-                # "What does X show for this feature?"
+                # given the entity, which value?
                 builder.add(
                     kind="contrast",
                     day=day,
                     section=sec,
-                    lead=entity,
-                    stem=f"{sentence(entity)} — {lower_first(feature)}?",
+                    lead="",
+                    stem=ask_attribute(sec, attribute, entity),
                     answer=value,
-                    why=same_row_note + ".",
-                    pools=[others, [v for _e, v in present]],
+                    why_answer=f"{strip_period(entity)} - "
+                    f"{lower_first(strip_period(attribute))}: {strip_period(value)}",
+                    pools=[
+                        [
+                            Candidate(
+                                v,
+                                f"{strip_period(v)} - that is {lower_first(strip_period(e))}",
+                            )
+                            for e, v in present
+                            if e != entity
+                        ]
+                    ],
                     max_options=min(OPTIONS, len(present)),
                 )
 
-                # "Which one shows this?" - the snap discrimination.
-                # Only fair when this feature value belongs to exactly one
-                # entity: transcortical motor aphasia has *both* preserved
-                # comprehension and preserved repetition, so "Preserved -
-                # which one?" would have two right answers.
+                # given a value, which entity? Only when it belongs to one.
                 if sum(1 for _e, v in present if norm(v) == norm(value)) == 1:
                     builder.add(
                         kind="contrast",
                         day=day,
                         section=sec,
-                        lead=feature,
-                        stem=f"{sentence(feature)}: {sentence(value)}. Which one?",
+                        lead="",
+                        stem=ask_which_entity(sec, attribute, value),
                         answer=entity,
-                        why=same_row_note + ".",
-                        pools=[[e for e, _v in present], list(entities)],
+                        why_answer=f"{strip_period(entity)} - "
+                        f"{lower_first(strip_period(attribute))}: {strip_period(value)}",
+                        pools=[
+                            [
+                                Candidate(
+                                    e,
+                                    f"{strip_period(e)} - {lower_first(strip_period(attribute))}: "
+                                    f"{strip_period(v)}",
+                                )
+                                for e, v in present
+                                if e != entity
+                            ]
+                        ],
                         max_options=min(OPTIONS, len(present)),
                     )
 
 
 def build_recall_items(builder: ItemBuilder, curriculum) -> None:
-    """182 Rapid-recall pairs. Distractors: other answers, nearest day first."""
-    all_answers = [
-        (d["day"], p["a"]) for d in curriculum["days"] for p in d["recall"]
+    """Rapid-recall pairs. Each distractor cites the question it answers."""
+    everything = [
+        (d["day"], p["q"], p["a"]) for d in curriculum["days"] for p in d["recall"]
     ]
     for day in curriculum["days"]:
         pairs = day["recall"]
         for idx, pair in enumerate(pairs):
-            same_day = [p["a"] for j, p in enumerate(pairs) if j != idx]
-            near = [
-                a for dnum, a in all_answers if abs(dnum - day["day"]) <= 3 and dnum != day["day"]
+            same_day = [
+                Candidate(p["a"], f'"{strip_period(p["a"])}" answers: {p["q"]}')
+                for j, p in enumerate(pairs)
+                if j != idx
             ]
-            far = [a for dnum, a in all_answers if dnum != day["day"]]
+            near = [
+                Candidate(a, f'"{strip_period(a)}" answers: {q}')
+                for dn, q, a in everything
+                if dn != day["day"] and abs(dn - day["day"]) <= 4
+            ]
+            far = [
+                Candidate(a, f'"{strip_period(a)}" answers: {q}')
+                for dn, q, a in everything
+                if dn != day["day"]
+            ]
             builder.add(
                 kind="recall",
                 day=day,
                 section="Rapid recall",
                 stem=pair["q"],
                 answer=pair["a"],
-                why=f"{pair['q']} {pair['a']}",
+                why_answer=f'{strip_period(pair["q"])} {sentence(pair["a"])}',
                 pools=[same_day, near, far],
-                node=None,  # recall answers state facts, not places
             )
 
 
 def build_case_items(builder: ItemBuilder, curriculum) -> None:
-    """Worked board cases: the highest-value items, used for boss encounters."""
-    answers = [(d["day"], d["case"]["answer"]) for d in curriculum["days"] if d["case"]]
+    """Worked board cases - the strongest items, and the boss material."""
+    cases = [(d["day"], d["case"]) for d in curriculum["days"] if d["case"]]
     for day in curriculum["days"]:
         case = day["case"]
         if not case:
             continue
-        others = [a for dnum, a in answers if dnum != day["day"]]
-        near = [a for dnum, a in answers if abs(dnum - day["day"]) <= 6 and dnum != day["day"]]
+        others = [
+            Candidate(c["answer"], f'"{strip_period(c["answer"])}" is the answer to a Day {dn} case')
+            for dn, c in cases
+            if dn != day["day"]
+        ]
         builder.add(
             kind="case",
             day=day,
             section="Worked board case",
-            stem=case["vignette"],
+            lead="Worked board case",
+            stem=f'{sentence(case["vignette"])} What is the best answer?',
             answer=case["answer"],
-            why=case.get("reasoning", ""),
-            pools=[near, others],
+            why_answer=case["answer"],
+            why_detail=case.get("reasoning", ""),
+            pools=[others],
             node=map_node(case["answer"], long_ok=True),
         )
 
 
-def build_bullet_items(builder: ItemBuilder, curriculum) -> None:
-    """Bullets shaped "Term: explanation" become term-recognition items."""
+# A bullet is only a usable item if its label names a clinical entity. Labels
+# like "Management", "Why not panic" or "Board rule" are section furniture, and
+# as options they read as nonsense.
+BAD_TERM = re.compile(
+    r"^(why|how|when|what|note|board|remember|management|treatment|symptoms|"
+    r"signs|caution|red flag|key point|rule|tip|pearl|caveat|do not|beware)\b",
+    re.I,
+)
+
+
+def build_definition_items(builder: ItemBuilder, curriculum) -> None:
+    """Bullets shaped "Term: description" become recognition items."""
     defs: list[tuple[dict, str, str, str]] = []
     for day in curriculum["days"]:
         for section in day["sections"]:
@@ -557,36 +735,45 @@ def build_bullet_items(builder: ItemBuilder, curriculum) -> None:
                     continue
                 term, body = bullet.split(":", 1)
                 term, body = term.strip(), body.strip()
-                # A definition bullet has a short label and a real sentence.
-                if not term or len(term) > 58 or len(term.split()) > 7 or len(body) < 25:
+                if not term or len(term) > 58 or len(term.split()) > 7:
+                    continue
+                if len(body) < 35 or BAD_TERM.match(term):
                     continue
                 defs.append((day, section["title"], term, body))
 
-    all_terms = [t for _d, _s, t, _b in defs]
+    # Only offer an item when its own section has enough sibling terms to make a
+    # homogeneous set of options; mixing sections gives absurd choices.
+    by_section: dict[tuple[int, str], list[tuple[str, str]]] = {}
     for day, sec, term, body in defs:
-        same_section = [
-            t for d2, s2, t, _b in defs if d2["day"] == day["day"] and s2 == sec and t != term
+        by_section.setdefault((day["day"], sec), []).append((term, body))
+
+    for day, sec, term, body in defs:
+        siblings = by_section[(day["day"], sec)]
+        if len(siblings) < 4:
+            continue
+        pool = [
+            Candidate(t, f"{strip_period(t)} - {strip_period(b)}")
+            for t, b in siblings
+            if t != term
         ]
-        same_day = [t for d2, _s, t, _b in defs if d2["day"] == day["day"] and t != term]
         builder.add(
-            kind="bullet",
+            kind="define",
             day=day,
             section=sec,
-            stem=body,
+            lead="",
+            stem=f"{sentence(body)} Which of these does that describe?",
             answer=term,
-            why=f"{term}: {body}",
-            pools=[same_section, same_day, all_terms],
-            node=None,  # bullet answers are terms, not places
+            why_answer=f"{strip_period(term)} - {strip_period(body)}",
+            pools=[pool],
         )
 
 
 # --------------------------------------------------------------------------
-# pearls, bosses, blueprint domains
+# pearls, bosses
 # --------------------------------------------------------------------------
 
 
 def build_pearls(curriculum) -> list[dict[str, Any]]:
-    """Callout boxes + Day 36 one-liners, shown as between-wave rewards."""
     pearls = []
     for day in curriculum["days"]:
         for section in day["sections"]:
@@ -691,29 +878,31 @@ BOSSES = [
 
 
 def validate(items: list[dict[str, Any]]) -> list[str]:
-    """Structural checks that must hold for every shipped item."""
+    """Fail the build on anything a player would call confusing."""
     problems: list[str] = []
     for item in items:
-        opts = item["o"]
         where = f'{item["id"]} D{item["d"]:02d} {item["q"][:60]!r}'
+        problem = quality_problem(item)
+        if problem:
+            problems.append(f"{where}: {problem}")
+        opts = item["o"]
         if not 0 <= item["a"] < len(opts):
             problems.append(f"{where}: answer index out of range")
         if len(opts) < MIN_OPTIONS:
             problems.append(f"{where}: only {len(opts)} options")
-        seen: set[str] = set()
-        for opt in opts:
-            n = norm(opt)
-            if n in seen:
-                problems.append(f"{where}: duplicate option {opt[:50]!r}")
-            seen.add(n)
         key = opts[item["a"]]
         for j, opt in enumerate(opts):
             if j == item["a"]:
                 continue
-            if similarity(opt, key) > SIM_REJECT:
+            if too_similar(opt, key):
                 problems.append(f"{where}: distractor too close to key {opt[:50]!r}")
-        if not item["q"] or not key:
-            problems.append(f"{where}: empty stem or key")
+        # The stem must not contain its own answer.
+        if len(key) > 12 and norm(key) in norm(item["q"]):
+            problems.append(f"{where}: the key appears inside the stem")
+        # An explanation that only restates the key teaches nothing; every item
+        # must say where each wrong option actually belongs.
+        if len(item["why"].get("c") or []) < len(opts) - 1:
+            problems.append(f"{where}: missing explanations for some distractors")
     return problems
 
 
@@ -723,11 +912,11 @@ def main() -> int:
 
     builder = ItemBuilder()
     tables = usable_tables(curriculum)
-    build_matrix_items(builder, tables)
-    build_mapping_items(builder, tables)
+    build_contrast_items(builder, tables)
+    build_lookup_items(builder, tables)
     build_recall_items(builder, curriculum)
     build_case_items(builder, curriculum)
-    build_bullet_items(builder, curriculum)
+    build_definition_items(builder, curriculum)
 
     items = builder.items
     pearls = build_pearls(curriculum)
@@ -750,8 +939,6 @@ def main() -> int:
         for d in curriculum["days"]
     ]
 
-    # The guide is a dated 36-day plan, so the game can show the learner where
-    # they are in their own schedule rather than an abstract level number.
     first = days[0]["date"] if days else ""
     last = days[-1]["date"] if days else ""
     exam = ""
@@ -759,13 +946,14 @@ def main() -> int:
         from datetime import datetime, timedelta
 
         try:
-            exam_dt = datetime.strptime(last, "%B %d, %Y") + timedelta(days=1)
-            exam = exam_dt.strftime("%Y-%m-%d")
+            exam = (datetime.strptime(last, "%B %d, %Y") + timedelta(days=1)).strftime(
+                "%Y-%m-%d"
+            )
         except ValueError:
             exam = ""
 
     data = {
-        "version": 1,
+        "version": 2,
         "meta": {
             "title": "ABPN Psychiatry Certification - Neurology and Neuroscience",
             "startDate": first,
@@ -794,17 +982,19 @@ def main() -> int:
     kinds = Counter(i["k"] for i in items)
     tiers = Counter(i["tier"] for i in items)
     nodes = Counter(i.get("node") for i in items if i.get("node"))
-    print(f"items    : {len(items)}  (dropped {builder._dropped} for thin distractors)")
+    with_contrast = sum(1 for i in items if i["why"]["c"])
+    print(f"items    : {len(items)}")
+    print(f"  dropped: {builder.dropped_thin} thin distractors, "
+          f"{builder.dropped_quality} failed the quality gate")
+    for reason, n in sorted(builder.drop_reasons.items(), key=lambda kv: -kv[1]):
+        print(f"           {n:5d}  {reason}")
     print(f"by kind  : {dict(sorted(kinds.items()))}")
     print(f"by tier  : {dict(sorted(tiers.items()))}")
-    print(f"mappable : {sum(nodes.values())} items carry a neuraxis node")
-    print(f"nodes    : {dict(sorted(nodes.items(), key=lambda kv: -kv[1]))}")
+    print(f"explained: {with_contrast}/{len(items)} carry per-distractor contrast lines")
+    print(f"mappable : {sum(nodes.values())}")
     print(f"pearls   : {len(pearls)}")
     per_day = Counter(i["d"] for i in items)
-    thin = [d for d in range(1, 37) if per_day[d] < 10]
     print(f"per day  : min {min(per_day.values())} max {max(per_day.values())}")
-    if thin:
-        print(f"WARNING thin days: {thin}")
     print(f"-> {OUT_JS} ({os.path.getsize(OUT_JS)/1024:.0f} KB)")
     return 0
 

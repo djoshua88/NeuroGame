@@ -711,10 +711,30 @@ button { font: inherit; color: inherit; }
 .verdict-head { font: 800 12px/1 var(--mono); letter-spacing: 2px; margin-bottom: 7px; }
 .verdict-head.is-right { color: var(--good); }
 .verdict-head.is-wrong { color: var(--bad); }
-.verdict-answer { font-size: 14.5px; font-weight: 700; margin-bottom: 6px; }
-.verdict-target { font-size: 13px; color: var(--warn); margin-bottom: 6px; }
+.verdict-answer { font-size: 14.5px; font-weight: 700; margin-bottom: 7px; line-height: 1.5; }
+.verdict-target { font-size: 13px; color: var(--warn); margin-bottom: 7px; }
 .verdict-why { font-size: 13.5px; line-height: 1.6; color: var(--ink-dim); max-width: 92ch; }
-.verdict-src { font: 600 10.5px/1.5 var(--mono); color: var(--muted); margin-top: 7px; }
+
+/* Every wrong option gets a line saying what it actually belongs to - a miss
+   should teach the discrimination, not just mark you wrong. */
+.verdict-others { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); }
+.verdict-others-head {
+  font: 700 9px/1 var(--mono);
+  letter-spacing: 1.6px;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.verdict-others-list { margin: 0; padding-left: 17px; }
+.verdict-other {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-dim);
+  margin-bottom: 4px;
+  max-width: 92ch;
+}
+.verdict-other::marker { color: var(--bad); }
+
+.verdict-src { font: 600 10.5px/1.5 var(--mono); color: var(--muted); margin-top: 9px; }
 
 /* ----------------------------------------------------------- lesion mode */
 

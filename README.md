@@ -7,7 +7,7 @@ patients deteriorate in real time while you work an emergency. Underneath the
 arcade layer is a spaced-repetition scheduler, so playing for score and studying
 for retention are the same action.
 
-**1,387 questions across all 36 chapters. Zero install, zero network, zero accounts.**
+**1,541 questions across all 36 chapters. Zero install, zero network, zero accounts.**
 
 ![the ward screen](docs/media/ward.png)
 
@@ -106,30 +106,39 @@ source/ABPN_..._Study_Guide.docx
 content/curriculum.json        36 days · 109 sections · 73 tables (401 rows)
    │  tools/build_items.py     builds items and picks distractors
    ▼
-content/gamedata.js            1,387 items · 40 board pearls · 8 bosses
+content/gamedata.js            1,541 items · 40 board pearls · 8 bosses
 ```
 
 **Nothing medical is invented.** Every stem, key, distractor and explanation is
 text lifted from the guide. The generator only chooses which true statement to ask
-about, and which *other true statements* to offer as wrong answers. Three rules
-keep the items honest:
+about, which *other true statements* to offer as wrong answers, and how to phrase
+the question around them.
 
-- **Distractors are siblings.** The guide is full of discrimination tables —
-  `Site | Characteristic pattern | Why`, `Feature | Myasthenia gravis | Lambert-Eaton`.
-  Offering the other rows (or the other columns of the same row) reproduces exactly
-  the discrimination the exam tests, and guarantees a plausible wrong answer.
-- **Distractor length matches the key.** In hand-written multiple choice the longest
-  option is correct more often than chance. Candidates are ranked by closeness in
-  length, so a player cannot learn the generator instead of the neurology.
-- **Ambiguity is rejected.** Items whose clue maps to more than one row, or whose
-  key is paraphrased by a distractor, are dropped at build time — 134 candidates
-  did not survive. `tools/build_items.py` fails the build if any shipped item has a
-  duplicate option or a distractor too close to the key.
+**Every question stands on its own.** A table row means something only inside its
+table, so each stem names the column it is asking about. "Praxis - test?" is a
+fragment; "Praxis - what is the test?" is a question, and a reverse lookup labels
+its clue — "Think first - neoplastic, abscess, immune-mediated, compression. Which
+tempo is this?" — because the clue is uninterpretable without knowing which column
+it came from.
 
-Localisation items are stricter still: they are drawn only from columns the guide
-itself labels as a localisation, and any answer naming two regions
-("internal capsule **or** pons") is excluded, because on a clickable map that has
-two right answers.
+**Every explanation is complete.** Restating the key is not an explanation. Each
+item ships three things: the fact in full, the rest of the row it came from, and
+**a line for every wrong option saying what that option actually belongs to** —
+so a miss teaches the discrimination instead of just marking you wrong.
+
+![a complete explanation: the fact, the rest of the row, and every wrong option accounted for](docs/media/explanation.png)
+
+Distractors come from sibling rows or the other columns of the same row, which
+reproduces exactly the discrimination the exam tests. They are length-matched to
+the key so the longest option is not reliably correct. And the build **fails**
+rather than shipping a confusing item: an option whose words are wholly contained
+in another option, a distractor that paraphrases the key, a clue that maps to more
+than one row, a stem containing its own answer, or an item missing an explanation
+for any of its wrong options.
+
+Localisation items are stricter still: drawn only from columns the guide itself
+labels as a localisation, and any answer naming two regions ("internal capsule
+**or** pons") is excluded, because on a clickable map that has two right answers.
 
 ## Build and test
 

@@ -87,7 +87,7 @@ places where the two conflict.
 a re-read. There is no passive study screen anywhere in the game; the guide text is
 only ever shown *after* an attempt.
 
-**Spaced repetition.** `js/srs.js` is an SM-2 variant over all 1,387 items with two
+**Spaced repetition.** `js/srs.js` is an SM-2 variant over all 1,541 items with two
 game-specific changes. Grades blend accuracy with *speed* — recalling a fact in 1.5 s
 and dredging it up in 9 s are not the same memory, and only the first earns a long
 interval. And items that keep lapsing become leeches that get pulled forward instead
@@ -108,9 +108,24 @@ discriminations stick.
 fixed, and Lesion Lock tightens its timer as your streak grows — staying hot has to
 cost something.
 
-**Elaborative feedback.** The explanation is the guide's own reasoning line for the
-worked cases, or the full table row for a discrimination item, so a miss shows the
-contrast rather than just the key.
+**Elaborative feedback.** The first cut restated the key and called it an
+explanation, which taught nothing — playtest feedback was that the questions and
+explanations were confusing, and it was right. Every item now carries the fact in
+full, the rest of the row it came from, and a line per wrong option naming what
+that option actually belongs to. Getting "which bedside sample tests mental
+status" wrong now tells you that the option you picked is the cranial nerve
+screen, which is the discrimination the item existed to teach.
+
+Three generator faults were fixed at the same time. Stems were built as
+fragments ("Praxis - test?") from cells that only mean anything inside their
+table, so each stem now names the column it asks about and reverse lookups label
+their clue. Half the multi-column tables were read in the wrong orientation,
+producing items like "Cells - TB/fungal?" whose options mixed a cell description
+with a protein and a glucose value; the six genuine
+compare-the-columns matrices are now listed explicitly and everything else is
+treated as a plain lookup. And options that were really the same answer
+("Contralateral homonymous hemianopia" offered against "Contralateral homonymous
+hemianopia, often congruous") now fail the build rather than shipping.
 
 **Time is derived from reading load, not from a difficulty number.** The first
 cut of this game gave a flat budget per difficulty tier, and it was wrong twice

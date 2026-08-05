@@ -9,11 +9,11 @@
   var U = NG.util;
 
   var KIND_LABEL = {
-    map: 'LOOKUP',
+    lookup: 'LOOKUP',
     contrast: 'DISCRIMINATE',
     recall: 'RECALL',
     case: 'CASE',
-    bullet: 'DEFINE'
+    define: 'DEFINE'
   };
 
   function Panel(root, opts) {
@@ -138,17 +138,40 @@
         ? 'TIME OUT'
         : 'INCORRECT';
     this.verdict.appendChild(head);
-
-    if (this.current.why) {
-      this.verdict.appendChild(U.el('div', 'verdict-why', this.current.why));
-    }
-    var src = U.el('div', 'verdict-src');
-    src.textContent =
-      'Day ' + this.current.day + ' - ' + this.current.topic +
-      (this.current.blueprint ? '  |  ABPN ' + this.current.blueprint : '');
-    this.verdict.appendChild(src);
+    NG.explain(this.verdict, this.current);
     this.verdict.hidden = false;
     return right;
+  };
+
+  /* Render an item's explanation: the full fact, the reasoning, and a line for
+     each wrong option saying what it actually belongs to. Shared with Lesion
+     Lock, which has its own verdict panel. */
+  NG.explain = function (root, prepared) {
+    var why = prepared.why || {};
+    if (typeof why === 'string') why = { a: why, d: '', c: [] };
+
+    if (why.a) root.appendChild(U.el('div', 'verdict-answer', why.a));
+    if (why.d) root.appendChild(U.el('div', 'verdict-why', why.d));
+
+    var others = why.c || [];
+    if (others.length) {
+      var box = U.el('div', 'verdict-others');
+      box.appendChild(U.el('div', 'verdict-others-head', 'The other options'));
+      var list = U.el('ul', 'verdict-others-list');
+      others.forEach(function (line) {
+        list.appendChild(U.el('li', 'verdict-other', line));
+      });
+      box.appendChild(list);
+      root.appendChild(box);
+    }
+
+    var src = U.el('div', 'verdict-src');
+    src.textContent =
+      'Day ' + prepared.day + ' · ' + prepared.topic +
+      (prepared.section ? ' · ' + prepared.section : '') +
+      (prepared.blueprint ? '  |  ABPN ' + prepared.blueprint : '');
+    root.appendChild(src);
+    return root;
   };
 
   Panel.prototype.timeoutReveal = function () {
