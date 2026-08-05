@@ -316,7 +316,7 @@ button { font: inherit; color: inherit; }
 
 /* Exactly the drawing's own aspect, so the canvas never letterboxes and a
    callout placed at a percentage lands on the anatomy it names. */
-.atlas-plate { position: relative; aspect-ratio: 790 / 598; }
+.atlas-plate { position: relative; aspect-ratio: 800 / 598; }
 .atlas-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* ------------------------------------------------------ callouts and legend */
@@ -1204,6 +1204,14 @@ button { font: inherit; color: inherit; }
    callout in and the entries too tight to read. */
 @media (max-width: 940px) {
   .atlas-body { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Once the header wraps, a right-aligned countdown sits stranded in the middle
+   of the column. Put it back on the same left edge as everything else. */
+@media (max-width: 620px) {
+  .atlas-head { align-items: flex-start; }
+  .atlas-countdown { text-align: left; }
+  .atlas-countdown-num { text-shadow: 0 0 26px rgba(255, 171, 46, 0.3); }
 }
 
 @media (max-width: 780px) {

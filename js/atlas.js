@@ -25,12 +25,6 @@
   var U = NG.util;
   var A = (NG.atlas = {});
 
-  var VW = 1000;
-  var VH = 620;
-
-  A.VW = VW;
-  A.VH = VH;
-
   // ---- the outline ------------------------------------------------------
   /* A lateral hemisphere, authored as cubic segments, clockwise from the
      frontal pole.
@@ -195,37 +189,44 @@
   var REGIONS = {
     frontal: {
       clip: 'cerebrum', tint: 0.05, label: 'FRONTAL', at: [236, 204],
+      glow: { at: [252, 186], r: 168 },
       poly: [[512, 0], [0, 0], [0, 300], [240, 292], [334, 318], [404, 324],
         [458, 322], [444, 288], [470, 240], [488, 182], [502, 118]]
     },
     parietal: {
       clip: 'cerebrum', tint: 0.036, label: 'PARIETAL', at: [618, 152],
+      glow: { at: [606, 150], r: 146 },
       poly: [[512, 0], [712, 0], [706, 120], [728, 172], [742, 206], [706, 358],
         [630, 252], [598, 296], [512, 318], [458, 322], [444, 288], [470, 240],
         [488, 182], [502, 118]]
     },
     occipital: {
-      clip: 'cerebrum', tint: 0.032, label: 'OCCIPITAL', at: [824, 196], lead: [[790, 202], [762, 224]],
+      clip: 'cerebrum', tint: 0.032, label: 'OCCIPITAL', at: [806, 158], lead: [[762, 166], [742, 206]],
+      glow: { at: [752, 254], r: 98 },
       poly: [[712, 0], [1000, 0], [1000, 420], [760, 410], [706, 358],
         [742, 206], [728, 172], [706, 120]]
     },
     temporal: {
       clip: 'cerebrum', tint: 0.046, label: 'TEMPORAL', at: [474, 416],
+      glow: { at: [468, 388], r: 152 },
       poly: [[334, 318], [404, 324], [458, 322], [512, 318], [598, 296],
         [630, 252], [706, 358], [760, 410], [700, 560], [200, 560], [200, 334],
         [262, 324]]
     },
     cerebellum: {
       clip: 'cerebellum', behind: true, tint: 0.05, label: 'CEREBELLUM', at: [734, 482],
+      glow: { at: [712, 440], r: 118 },
       poly: null
     },
     stem: {
       clip: 'stem', behind: true, tint: 0.05, label: 'BRAINSTEM', at: [436, 520],
+      glow: { at: [584, 468], r: 96 },
       lead: [[492, 520], [556, 516]],
       poly: [[500, 300], [700, 300], [700, 508], [500, 508]]
     },
     cord: {
       clip: 'stem', behind: true, tint: 0.04, label: 'CORD', at: [452, 584],
+      glow: { at: [582, 572], r: 86 },
       lead: [[490, 584], [558, 580]],
       poly: [[500, 508], [700, 508], [700, 660], [500, 660]]
     }
@@ -257,7 +258,8 @@
     ctx.fill();
     ctx.restore();
   }
-  A.fillRegion = fillRegion;
+  A.clipBehind = clipBehind;
+  A.shapePath = shapePath;
 
   /* Tracts the ambient pulses run along. Each is a polyline in atlas space,
      picked so the motion reads as traffic through real pathways rather than
@@ -294,7 +296,7 @@
      Fitting the box rather than the whole 1000x620 grid is what stops the
      plate floating in a lake of empty canvas, and the page sets its aspect
      ratio from it so the canvas never letterboxes either. */
-  var BOX = { x: 84, y: 22, w: 790, h: 598 };
+  var BOX = { x: 84, y: 22, w: 800, h: 598 };
   A.BOX = BOX;
 
   function transform(w, h) {
@@ -432,14 +434,20 @@
      Set quiet, so they are texture rather than shouting, and letterspaced,
      which is what separates a legend from a caption. */
   function drawLabels(ctx, T) {
-    var size = Math.max(8, T.r(12.5));
+    /* Scaled with the drawing and dropped outright once they would be too
+       small to read. An earlier floor kept them at 8px on a phone, where the
+       plate is a third of the size - the names then swamped the anatomy and
+       the widest of them ran off the edge. A legend you cannot read is
+       clutter, not a legend. */
+    var size = T.r(13);
+    if (size < 7.2) return;
     ctx.save();
     ctx.font = '600 ' + size.toFixed(1) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     // supported in Chromium and ignored elsewhere, which is the right failure
     try {
-      ctx.letterSpacing = (size * 0.2).toFixed(2) + 'px';
+      ctx.letterSpacing = (size * 0.19).toFixed(2) + 'px';
     } catch (e) {
       /* older canvas: the labels are simply not tracked out */
     }
@@ -533,13 +541,16 @@
     drawFolia(ctx, T);
     ctx.restore();
 
-    /* A base tint over the whole hemisphere before the lobes go on. The lobe
-       polygons are authored generously and clipped, so they meet along the
-       sulci only approximately; without this the seams between them showed as
-       hard dark wedges. */
+    /* A base tint over the whole hemisphere before the lobes go on, set to
+       match the *dimmest* lobe. The lobe polygons are authored by hand and
+       meet along their shared chains only approximately; anywhere they miss,
+       this is what shows, and at the dimmest lobe's value a miss is a fraction
+       of a percent of alpha rather than a hard black wedge. Widening the
+       polygons to overlap instead just moved the artifact: the doubled band
+       along every boundary read as a pale line ruled over the drawing. */
     ctx.save();
     shapePath(ctx, T, 'cerebrum');
-    ctx.fillStyle = 'rgba(237,227,206,0.03)';
+    ctx.fillStyle = 'rgba(237,227,206,0.032)';
     ctx.fill();
     ctx.restore();
 
@@ -662,13 +673,18 @@
     ctx.restore();
   };
 
-  /* What you know colours in the region it belongs to. `levels` maps region
-     name -> 0..1. Drawn under the plate, so the ink stays on top of it and
-     the lobe fills read as lit from behind rather than painted over.
+  /* What you know lights the part of the brain it is about. `levels` maps
+     region name -> 0..1. Drawn under the plate, so the ink stays on top and
+     the anatomy reads as lit from behind rather than painted over.
 
-     Regions rather than glowing dots: a dot hovering above the anatomy says
-     nothing about where a lobe ends, and knowing where a lobe ends is the
-     entire skill the game is drilling. */
+     A soft bloom clipped to the *structure* rather than a flat fill of the
+     region polygon. Filling the polygons looked exact and rendered badly: the
+     lobes meet along hand-authored chains, and at a strong level the places
+     where three of them nearly met opened as hard black wedges, while a level
+     step across a straight boundary read as a graphics artifact rather than as
+     anatomy. The crisp lobe tints on the plate already carry the boundaries;
+     the bloom only has to say *where*, and a soft edge says it without
+     claiming a precision the polygons do not have. */
   A.drawGlow = function (ctx, T, levels, time) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -676,11 +692,23 @@
     for (var key in A.REGIONS) {
       i++;
       var level = levels[key] || 0;
-      if (level > 0.02) {
-        var breathe = 0.84 + 0.16 * Math.sin(time * 0.9 + i * 1.7);
-        var alpha = (0.3 * level * breathe).toFixed(3);
-        A.fillRegion(ctx, T, key, 'rgba(255,171,46,' + alpha + ')');
-      }
+      if (level <= 0.02) continue;
+      var r = A.REGIONS[key];
+      var breathe = 0.84 + 0.16 * Math.sin(time * 0.9 + i * 1.7);
+      var cx = T.x(r.glow.at[0]);
+      var cy = T.y(r.glow.at[1]);
+      var rad = T.r(r.glow.r) * breathe;
+      var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      g.addColorStop(0, 'rgba(255,171,46,' + (0.3 * level).toFixed(3) + ')');
+      g.addColorStop(0.5, 'rgba(255,171,46,' + (0.17 * level).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,171,46,0)');
+      ctx.save();
+      if (r.behind) clipBehind(ctx, T);
+      shapePath(ctx, T, r.clip);
+      ctx.clip();
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+      ctx.restore();
     }
     ctx.restore();
   };
