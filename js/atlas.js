@@ -330,7 +330,7 @@
     ctx.save();
     shapePath(ctx, T, 'cerebellum');
     ctx.clip();
-    ctx.strokeStyle = 'rgba(224,214,190,0.2)';
+    ctx.strokeStyle = 'rgba(62,240,128,0.2)';
     ctx.lineWidth = Math.max(0.5, T.r(0.8));
     var cx = T.x(FOLIA_HUB[0]);
     var cy = T.y(FOLIA_HUB[1]);
@@ -340,7 +340,7 @@
       ctx.stroke();
     }
     // the primary fissure, the one split heavier than the folia
-    ctx.strokeStyle = 'rgba(224,214,190,0.42)';
+    ctx.strokeStyle = 'rgba(62,240,128,0.42)';
     ctx.lineWidth = Math.max(0.9, T.r(1.8));
     ctx.beginPath();
     ctx.arc(cx, cy, T.r(130), -0.62, 0.98);
@@ -365,7 +365,7 @@
       var bx = 30 + rand() * 940;
       var by = 50 + rand() * 520;
       var scale = 0.5 + rand() * 1.1;
-      ctx.strokeStyle = 'rgba(192,130,74,' + (0.06 + rand() * 0.07).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(38,240,240,' + (0.06 + rand() * 0.07).toFixed(3) + ')';
       ctx.lineWidth = Math.max(0.5, T.r(1.1 * scale));
       var branches = 4 + Math.floor(rand() * 4);
       for (var b = 0; b < branches; b++) {
@@ -390,7 +390,7 @@
           ctx.stroke();
         }
       }
-      ctx.fillStyle = 'rgba(192,130,74,0.11)';
+      ctx.fillStyle = 'rgba(38,240,240,0.11)';
       ctx.beginPath();
       ctx.arc(T.x(bx), T.y(by), T.r(2.4 * scale), 0, Math.PI * 2);
       ctx.fill();
@@ -404,7 +404,7 @@
   function drawEye(ctx, T) {
     var ex = 128;
     var ey = 296;
-    ctx.strokeStyle = 'rgba(237,227,206,0.46)';
+    ctx.strokeStyle = 'rgba(62,240,128,0.46)';
     ctx.lineWidth = Math.max(1, T.r(2));
     ctx.beginPath();
     ctx.arc(T.x(ex), T.y(ey), T.r(20), 0, Math.PI * 2);
@@ -414,7 +414,7 @@
     ctx.beginPath();
     ctx.arc(T.x(ex - 13), T.y(ey), T.r(14), Math.PI * 0.6, Math.PI * 1.4);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(237,227,206,0.4)';
+    ctx.fillStyle = 'rgba(62,240,128,0.4)';
     ctx.beginPath();
     ctx.arc(T.x(ex - 9), T.y(ey), T.r(4), 0, Math.PI * 2);
     ctx.fill();
@@ -452,14 +452,14 @@
       /* older canvas: the labels are simply not tracked out */
     }
     // a soft dark halo, so a label stays readable where it crosses folia
-    ctx.shadowColor = 'rgba(10,18,16,0.9)';
+    ctx.shadowColor = 'rgba(2,7,6,0.95)';
     ctx.shadowBlur = T.r(7);
     for (var key in REGIONS) {
       var r = REGIONS[key];
-      ctx.fillStyle = 'rgba(237,227,206,0.34)';
+      ctx.fillStyle = 'rgba(62,240,128,0.34)';
       ctx.fillText(r.label, T.x(r.at[0]), T.y(r.at[1]));
       if (r.lead) {
-        ctx.strokeStyle = 'rgba(237,227,206,0.3)';
+        ctx.strokeStyle = 'rgba(62,240,128,0.3)';
         ctx.lineWidth = Math.max(0.6, T.r(1));
         ctx.beginPath();
         ctx.moveTo(T.x(r.lead[0][0]), T.y(r.lead[0][1]));
@@ -495,20 +495,20 @@
        lobe covers them, which is most of the midbrain. */
     ctx.save();
     clipBehind(ctx, T);
-    ctx.strokeStyle = 'rgba(237,227,206,0.5)';
+    ctx.strokeStyle = 'rgba(62,240,128,0.5)';
     ctx.lineWidth = Math.max(1.2, T.r(2.4));
     shapePath(ctx, T, 'stem');
     ctx.stroke();
     ctx.restore();
-    fillRegion(ctx, T, 'stem', 'rgba(237,227,206,0.05)');
-    fillRegion(ctx, T, 'cord', 'rgba(237,227,206,0.04)');
+    fillRegion(ctx, T, 'stem', 'rgba(62,240,128,0.05)');
+    fillRegion(ctx, T, 'cord', 'rgba(62,240,128,0.04)');
 
     // transverse pontine fibres, which is what makes the pons read as a pons
     ctx.save();
     clipBehind(ctx, T);
     shapePath(ctx, T, 'stem');
     ctx.clip();
-    ctx.strokeStyle = 'rgba(237,227,206,0.24)';
+    ctx.strokeStyle = 'rgba(62,240,128,0.24)';
     ctx.lineWidth = Math.max(0.6, T.r(1.1));
     for (var f = 0; f < 4; f++) {
       var fy = 442 + f * 13;
@@ -520,7 +520,7 @@
     ctx.restore();
 
     // cord segment levels
-    ctx.strokeStyle = 'rgba(237,227,206,0.22)';
+    ctx.strokeStyle = 'rgba(62,240,128,0.22)';
     ctx.lineWidth = Math.max(0.7, T.r(1.2));
     for (var s = 0; s < 3; s++) {
       var sy = 524 + s * 30;
@@ -531,10 +531,10 @@
     }
 
     // cerebellum, over the stem because it is lateral to it
-    fillRegion(ctx, T, 'cerebellum', 'rgba(237,227,206,0.05)');
+    fillRegion(ctx, T, 'cerebellum', 'rgba(62,240,128,0.05)');
     ctx.save();
     clipBehind(ctx, T);
-    ctx.strokeStyle = 'rgba(237,227,206,0.56)';
+    ctx.strokeStyle = 'rgba(62,240,128,0.56)';
     ctx.lineWidth = Math.max(1.2, T.r(2.4));
     shapePath(ctx, T, 'cerebellum');
     ctx.stroke();
@@ -550,7 +550,7 @@
        along every boundary read as a pale line ruled over the drawing. */
     ctx.save();
     shapePath(ctx, T, 'cerebrum');
-    ctx.fillStyle = 'rgba(237,227,206,0.032)';
+    ctx.fillStyle = 'rgba(62,240,128,0.032)';
     ctx.fill();
     ctx.restore();
 
@@ -558,10 +558,10 @@
     var LOBES = ['frontal', 'parietal', 'occipital', 'temporal'];
     for (var i = 0; i < LOBES.length; i++) {
       var r = REGIONS[LOBES[i]];
-      fillRegion(ctx, T, LOBES[i], 'rgba(237,227,206,' + r.tint + ')');
+      fillRegion(ctx, T, LOBES[i], 'rgba(62,240,128,' + r.tint + ')');
     }
 
-    ctx.strokeStyle = 'rgba(237,227,206,0.88)';
+    ctx.strokeStyle = 'rgba(62,240,128,0.88)';
     ctx.lineWidth = Math.max(1.6, T.r(3.4));
     shapePath(ctx, T, 'cerebrum');
     ctx.stroke();
@@ -576,12 +576,12 @@
     ctx.clip();
     for (var k = 0; k < SULCI.length; k++) {
       ctx.translate(0, T.r(2.2));
-      ctx.strokeStyle = 'rgba(9,16,14,0.55)';
+      ctx.strokeStyle = 'rgba(2,7,6,0.7)';
       ctx.lineWidth = Math.max(0.9, T.r(SULCI[k].w));
       spline(ctx, T, SULCI[k].p);
       ctx.stroke();
       ctx.translate(0, -T.r(2.2));
-      ctx.strokeStyle = 'rgba(237,227,206,' + SULCI[k].a + ')';
+      ctx.strokeStyle = 'rgba(62,240,128,' + SULCI[k].a + ')';
       ctx.lineWidth = Math.max(0.9, T.r(SULCI[k].w));
       spline(ctx, T, SULCI[k].p);
       ctx.stroke();
@@ -592,7 +592,7 @@
     drawLabels(ctx, T);
 
     // faint tract guides under the pulses
-    ctx.strokeStyle = 'rgba(255,171,46,0.075)';
+    ctx.strokeStyle = 'rgba(255,179,38,0.075)';
     for (var t = 0; t < TRACTS.length; t++) {
       var pts = TRACTS[t].pts;
       ctx.lineWidth = Math.max(0.6, T.r(TRACTS[t].w));
@@ -656,7 +656,7 @@
       var tail = tractPoint(pts, Math.max(0, p.u - 0.05));
 
       var grad = ctx.createLinearGradient(T.x(tail[0]), T.y(tail[1]), T.x(at[0]), T.y(at[1]));
-      grad.addColorStop(0, 'rgba(255,171,46,0)');
+      grad.addColorStop(0, 'rgba(255,179,38,0)');
       grad.addColorStop(1, 'rgba(255,201,110,0.85)');
       ctx.strokeStyle = grad;
       ctx.lineWidth = T.r(p.size);
@@ -699,9 +699,9 @@
       var cy = T.y(r.glow.at[1]);
       var rad = T.r(r.glow.r) * breathe;
       var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
-      g.addColorStop(0, 'rgba(255,171,46,' + (0.3 * level).toFixed(3) + ')');
-      g.addColorStop(0.5, 'rgba(255,171,46,' + (0.17 * level).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(255,171,46,0)');
+      g.addColorStop(0, 'rgba(255,179,38,' + (0.3 * level).toFixed(3) + ')');
+      g.addColorStop(0.5, 'rgba(255,179,38,' + (0.17 * level).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,179,38,0)');
       ctx.save();
       if (r.behind) clipBehind(ctx, T);
       shapePath(ctx, T, r.clip);

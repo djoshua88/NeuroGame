@@ -19,24 +19,17 @@ OUT = os.path.join(ROOT, "neurogame.html")
 OUT_ARTIFACT = os.path.join(ROOT, "build", "neurogame-artifact.html")
 
 # The Artifact host supplies its own <!doctype>/<head>/<body>, so that build
-# emits body content only. It also owns <html>/<body> sizing, hence the
-# explicit viewport height on #app instead of the 100%-of-ancestor chain.
+# emits body content only. It also owns <html>/<body> sizing, which is why the
+# cabinet pins its own viewport height instead of inheriting a 100%-of-ancestor
+# chain that does not exist here.
 ARTIFACT_SHIM = """
 <style>
 /* Hosted build: the page skeleton belongs to the host, so pin our own box. */
 :root { color-scheme: dark; }
-#app {
+#cabinet {
   height: 100dvh;
   min-height: 100dvh;
-  overflow: auto;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--sans);
-  background-image:
-    radial-gradient(1200px 700px at 12% -10%, rgba(76, 201, 240, 0.10), transparent 60%),
-    radial-gradient(900px 600px at 100% 0%, rgba(179, 136, 255, 0.08), transparent 55%);
 }
-body[data-screen="play"] #app { overflow: hidden; }
 </style>
 """
 

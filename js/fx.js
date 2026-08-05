@@ -9,18 +9,18 @@
   /* Matches the stylesheet's instrument palette: an amber-phosphor trace on
      enamel, copper rules, bone text. Deliberately not green-on-black. */
   FX.PALETTE = {
-    bg: '#101917',
-    grid: 'rgba(192,130,74,0.07)',
-    trace: '#ffab2e',
-    traceDim: 'rgba(255,171,46,0.3)',
+    bg: '#030807',
+    grid: 'rgba(38,240,240,0.07)',
+    trace: '#ffb326',
+    traceDim: 'rgba(255,179,38,0.3)',
     warn: '#ffd07a',
-    bad: '#d63b31',
-    good: '#6fbf73',
-    cool: '#c0824a',
-    ink: '#ede3ce',
+    bad: '#ff3838',
+    good: '#3ef080',
+    cool: '#26f0f0',
+    ink: '#d1f7e0',
     muted: '#7d6f60',
-    accent: '#ffab2e',
-    bone: '#ede3ce',
+    accent: '#ffb326',
+    bone: '#d1f7e0',
     enamel: '#16211f'
   };
 
@@ -303,7 +303,7 @@
     var speed = o.speed || 0.55;
     var trace = new EkgTrace(stage.w);
     ctx.save();
-    ctx.strokeStyle = o.color || (health > 0.35 ? FX.PALETTE.traceDim : 'rgba(255,77,94,0.35)');
+    ctx.strokeStyle = o.color || (health > 0.35 ? FX.PALETTE.traceDim : 'rgba(255,56,56,0.35)');
     ctx.lineWidth = o.lineWidth || 2;
     ctx.beginPath();
     var step = 4;

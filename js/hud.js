@@ -53,6 +53,35 @@
     return wrap;
   };
 
+  /* The boss bar: a full-width crisis gauge under the HUD, named after the
+     emergency you are in. A crisis that has to be beaten down is the one thing
+     in the game that genuinely is a health bar, so it gets to look like one -
+     and putting it across the whole screen rather than in a chip is what makes
+     Code Neuro feel different from the other three modes before you answer a
+     single question. */
+  H.bossBar = function (name) {
+    var wrap = U.el('div', 'bosshp');
+    var head = U.el('div', 'bosshp-head');
+    var label = U.el('span', 'bosshp-name', name);
+    var num = U.el('span', 'bosshp-num', '');
+    head.appendChild(label);
+    head.appendChild(num);
+    var track = U.el('div', 'bosshp-track');
+    var fill = U.el('div', 'bosshp-fill');
+    track.appendChild(fill);
+    wrap.appendChild(head);
+    wrap.appendChild(track);
+    wrap.set = function (frac, text) {
+      var f = U.clamp(frac, 0, 1);
+      fill.style.width = f * 100 + '%';
+      num.textContent = text == null ? '' : text;
+      // The last stretch is where a run is won or lost; say so.
+      wrap.classList.toggle('is-critical', f > 0 && f <= 0.25);
+    };
+    wrap.set(1, '');
+    return wrap;
+  };
+
   H.lives = function (count) {
     var wrap = U.el('div', 'lives');
     wrap.setCount = function (n, max) {

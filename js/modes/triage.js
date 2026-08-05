@@ -365,7 +365,7 @@
       var danger = 1 - worstHealth;
       ctx.save();
       ctx.strokeStyle =
-        danger > 0.72 ? 'rgba(255,77,94,' + (0.5 + 0.4 * Math.sin(stage.time * 12)) + ')' : 'rgba(255,77,94,0.45)';
+        danger > 0.72 ? 'rgba(255,56,56,' + (0.5 + 0.4 * Math.sin(stage.time * 12)) + ')' : 'rgba(255,56,56,0.45)';
       ctx.lineWidth = 2;
       ctx.setLineDash([9, 7]);
       ctx.beginPath();
@@ -373,7 +373,7 @@
       ctx.lineTo(stage.w, cy);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(255,77,94,0.6)';
+      ctx.fillStyle = 'rgba(255,56,56,0.6)';
       ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
@@ -387,7 +387,7 @@
           stage.timeScale = 1;
         }
         ctx.save();
-        ctx.fillStyle = 'rgba(255,171,46,0.05)';
+        ctx.fillStyle = 'rgba(255,179,38,0.05)';
         ctx.fillRect(0, 0, stage.w, stage.h);
         ctx.restore();
         refreshHud();
@@ -443,7 +443,7 @@
       var lanes = maxPods();
       var w = podWidth();
       ctx.save();
-      ctx.strokeStyle = 'rgba(192,130,74,0.09)';
+      ctx.strokeStyle = 'rgba(38,240,240,0.09)';
       ctx.lineWidth = 1;
       for (var i = 0; i < lanes; i++) {
         var slot = (stage.w / (lanes + 1)) * (i + 1);
@@ -457,14 +457,14 @@
       // The holding line: queued cases stop here, so it is visible proof that
       // nothing can reach the crash line before you have read it.
       var hold = holdY();
-      ctx.strokeStyle = 'rgba(192,130,74,0.2)';
+      ctx.strokeStyle = 'rgba(38,240,240,0.2)';
       ctx.setLineDash([3, 9]);
       ctx.beginPath();
       ctx.moveTo(0, hold);
       ctx.lineTo(stage.w, hold);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(192,130,74,0.45)';
+      ctx.fillStyle = 'rgba(38,240,240,0.45)';
       ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
@@ -472,7 +472,7 @@
 
       if (!st.frozen && st.pods.length < lanes) {
         var pulse = 0.35 + 0.35 * Math.sin(stage.time * 5);
-        ctx.fillStyle = 'rgba(255,171,46,' + pulse.toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(255,179,38,' + pulse.toFixed(3) + ')';
         ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
@@ -497,7 +497,7 @@
         pod.flash = Math.max(0, pod.flash - 0.05);
 
         var color = !pod.focused
-          ? '#8d8272'
+          ? '#72a893'
           : urgency > 0.78
             ? FX.PALETTE.bad
             : urgency > 0.5
@@ -510,21 +510,21 @@
 
         if (focused && urgency > 0.6) {
           // A halo that tightens as the case approaches the line.
-          ctx.strokeStyle = 'rgba(255,77,94,' + ((urgency - 0.6) * 1.6).toFixed(3) + ')';
+          ctx.strokeStyle = 'rgba(255,56,56,' + ((urgency - 0.6) * 1.6).toFixed(3) + ')';
           ctx.lineWidth = 2;
           FX.roundRect(ctx, x - w / 2 - 8, y - h / 2 - 8, w + 16, h + 16, 18);
           ctx.stroke();
         }
 
         FX.roundRect(ctx, x - w / 2, y - h / 2, w, h, 13);
-        ctx.fillStyle = focused ? '#ede3ce' : 'rgba(237,227,206,0.5)';
+        ctx.fillStyle = focused ? 'rgba(9,24,20,0.94)' : 'rgba(6,16,13,0.82)';
         ctx.fill();
         ctx.strokeStyle = color;
         ctx.lineWidth = focused ? 2.6 : 1.3;
         ctx.stroke();
 
         if (focused) {
-          ctx.strokeStyle = 'rgba(255,171,46,0.55)';
+          ctx.strokeStyle = 'rgba(255,179,38,0.55)';
           ctx.lineWidth = 1;
           FX.roundRect(ctx, x - w / 2 - 4, y - h / 2 - 4, w + 8, h + 8, 16);
           ctx.stroke();
@@ -544,30 +544,30 @@
         if (pod.focused) {
           // Seconds left, so the window is a number you can plan against
           // rather than a bar you have to eyeball.
-          ctx.fillStyle = urgency > 0.72 ? FX.PALETTE.bad : 'rgba(25,20,16,0.6)';
+          ctx.fillStyle = urgency > 0.72 ? FX.PALETTE.bad : 'rgba(209,247,224,0.6)';
           ctx.fillText(Math.ceil(pod.left / 1000) + 's', x + w / 2 - pad, y - h / 2 + 10);
         } else {
-          ctx.fillStyle = 'rgba(25,20,16,0.42)';
+          ctx.fillStyle = 'rgba(209,247,224,0.42)';
           ctx.fillText('WAITING', x + w / 2 - pad, y - h / 2 + 10);
         }
 
         // A two-line preview of the case, so the pod is the case, not a token.
         ctx.textAlign = 'left';
-        var previewFont = '600 12px system-ui, -apple-system, Segoe UI, sans-serif';
+        var previewFont = '600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.font = previewFont;
         var label = pod.p.lead || pod.p.stem;
         var lines = FX.wrap(ctx, label, w - pad * 2, previewFont);
-        ctx.fillStyle = '#191410';
+        ctx.fillStyle = '#ffffff';
         ctx.fillText(lines[0] || '', left, y - h / 2 + 28);
         if (lines[1]) {
-          ctx.fillStyle = 'rgba(25,20,16,0.62)';
+          ctx.fillStyle = 'rgba(209,247,224,0.72)';
           var second = lines[2] ? lines[1].replace(/\s+\S*$/, '') + '…' : lines[1];
           ctx.fillText(second, left, y - h / 2 + 44);
         }
 
         // vitals bar
         var barW = w - pad * 2;
-        ctx.fillStyle = 'rgba(25,20,16,0.18)';
+        ctx.fillStyle = 'rgba(209,247,224,0.14)';
         ctx.fillRect(left, y + h / 2 - 17, barW, 5);
         ctx.fillStyle = color;
         ctx.fillRect(left, y + h / 2 - 17, barW * (1 - urgency), 5);

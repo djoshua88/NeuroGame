@@ -9,7 +9,7 @@ for retention are the same action.
 
 **1,541 questions across all 36 chapters. Zero install, zero network, zero accounts.**
 
-![the ward: an anatomical plate with the four modes as numbered callouts on it](docs/media/ward.png)
+![the ward: a CRT cabinet running a scanner map of the neuraxis, with the four modes as numbered callouts on it](docs/media/ward.png)
 
 ## Play it
 
@@ -32,7 +32,7 @@ Progress is saved in your browser's local storage. Nothing is uploaded anywhere.
 | **Code Neuro** | Emergency management sequences | Eight deteriorating patients drawn from the guide's emergency chapters. Vitals fall in real time, wrong answers cost more than time, and the crisis only recedes when the management is right. |
 | **Daily Rounds** | Long-term retention | The spaced-repetition queue, interleaved across chapters. No timer, no lives. Anything you miss comes back before the session ends. |
 
-![Lesion Lock: click the site on the neuraxis](docs/media/lesion-lock.png)
+![Lesion Lock: click the site on the 17-region neuraxis](docs/media/lesion-lock.png)
 
 ![Triage Rush: cases descend toward the crash line](docs/media/triage-rush.png)
 
@@ -158,30 +158,36 @@ actually painted, verifies the profile and chapter selection survive a reload,
 confirms a scoped run serves *only* the selected chapters, measures how long
 questions actually stay answerable (failing below a five-second floor), samples
 the pixels under each callout on the atlas so a mode lamp can never end up
-pointing at empty background, and fails on any console error or layout
-overflow.
+pointing at empty background, confirms the cabinet frame and its vitals strip
+are both actually drawing, and fails on any console error or layout overflow.
 
 ## Design
 
-The game looks like a mid-century clinical instrument — enamelled chassis, bone
-label plates, amber indicator lamps and phosphor, copper — because a machine you
-operate is a better model for a game than a dashboard is.
+**The game runs inside a CRT arcade cabinet.** A moulded bezel, curved glass
+with scanlines and a vignette, phosphor colours that bloom rather than sit
+flat, controls that physically depress, and a vitals strip sweeping along the
+bottom of the screen on every page — because the machine is always monitoring
+something.
 
-**The home screen is an anatomical plate.** A lateral neuraxis drawn in ink,
-its four lobes named, tracts carrying signal pulses along real pathways, and
-each region blooming amber in proportion to how well you currently recall the
-chapters it is about — so the drawing tells you where you are weak before you
-open Progress. The four modes are numbered callouts *on* the anatomy, sited
-where they belong: Triage Rush on the frontal lobe, Lesion Lock on the parietal
-where the body's map is kept, Code Neuro on the brainstem where a deteriorating
-patient is actually lost, Daily Rounds on the temporal lobe where memory is.
-Their words live in a legend beside the plate, so nothing is ever covering the
-drawing.
+Four phosphors, each meaning exactly one thing: **green** is the system,
+**amber** is score and action, **cyan** is labels and keys, **red** is danger.
+Everything is monospace, because a machine of this vintage had one typeface.
+
+The home screen is an **anatomical plate** rendered as a scanner map: a lateral
+neuraxis in green, its four lobes named, tracts carrying signal pulses along
+real pathways, and each region blooming amber in proportion to how well you
+currently recall the chapters it is about — so the drawing tells you where you
+are weak before you open Progress. The four modes are numbered callouts *on*
+the anatomy, sited where they belong: Triage Rush on the frontal lobe, Lesion
+Lock on the parietal where the body's map is kept, Code Neuro on the brainstem
+where a deteriorating patient is actually lost, Daily Rounds on the temporal
+lobe where memory is. Their words live in a legend beside the plate, so nothing
+ever covers the drawing.
 
 All of it is canvas, CSS and inline SVG, so there are still no assets and no
 webfont that can fail to load. [`docs/DESIGN.md`](docs/DESIGN.md) records the
-palette, the type, the proportions a lateral brain has to hit, and the four
-attempts at drawing it that were thrown away.
+palette, the type, the proportions a lateral brain has to hit, and the designs
+that were thrown away on the way here.
 
 ## Design basis
 
@@ -198,7 +204,7 @@ desirable difficulty).
 index.html            unbundled entry point
 neurogame.html        single-file build (generated)
 content/              generated curriculum + game data
-js/                   engine (util, store, srs, pace, selection, audio, fx, deck, atlas, neuraxis, hud, quizpanel, ui)
+js/                   engine (util, store, srs, pace, selection, audio, fx, ecg, deck, atlas, neuraxis, hud, quizpanel, ui)
 js/modes/             triage, lesion, boss, rounds
 css/neurogame.css     the whole stylesheet
 tools/                parse_guide.py, build_items.py, bundle.py, smoke.mjs

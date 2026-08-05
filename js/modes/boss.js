@@ -49,16 +49,17 @@
     host.appendChild(wrap);
 
     var vitalsMeter = NG.hud.meter(boss.vitals.toUpperCase(), 'meter-vitals');
-    var crisisMeter = NG.hud.meter('CRISIS', 'meter-crisis');
+    var bossBar = NG.hud.bossBar('EMERGENCY  \u00b7  ' + boss.name.toUpperCase());
     var chipStep = NG.hud.chip('STEP', '1/' + STEPS);
     var chipScore = NG.hud.chip('SCORE', '0');
     var quitBtn = U.el('button', 'btn btn-ghost btn-quit', 'Abandon');
     quitBtn.type = 'button';
     hudBar.appendChild(vitalsMeter);
-    hudBar.appendChild(crisisMeter);
     hudBar.appendChild(chipStep);
     hudBar.appendChild(chipScore);
     hudBar.appendChild(quitBtn);
+    // built after the HUD, so it slots in under it rather than above
+    wrap.insertBefore(bossBar, stageWrap);
 
     var banner = NG.hud.banner(overlay);
     var readBar = NG.hud.readBar();
@@ -103,7 +104,7 @@
         boss.vitals.toUpperCase() + (st.grace > 0 && !st.frozen ? '  ·  HOLDING' : '')
       );
       vitalsMeter.set(st.vitals / 100, Math.round(st.vitals) + '%', vitalTone);
-      crisisMeter.set(st.crisis / 100, Math.round(st.crisis) + '%', 'bad');
+      bossBar.set(st.crisis / 100, Math.round(st.crisis) + ' / 100 CRISIS');
       chipStep.setValue(Math.min(st.step + 1, STEPS) + '/' + STEPS);
       chipScore.setValue(U.commas(st.score));
     }
@@ -192,7 +193,7 @@
       var danger = 1 - health;
       if (danger > 0.25) {
         var pulse = 0.5 + 0.5 * Math.sin(stage.time * (3 + danger * 6));
-        ctx.fillStyle = 'rgba(255,77,94,' + (danger - 0.25) * 0.16 * (0.6 + pulse * 0.6) + ')';
+        ctx.fillStyle = 'rgba(255,56,56,' + (danger - 0.25) * 0.16 * (0.6 + pulse * 0.6) + ')';
         ctx.fillRect(0, 0, stage.w, stage.h);
       }
       ctx.restore();
@@ -205,11 +206,11 @@
       ctx.save();
       var bandH = stage.h * 0.34 * crisisFrac;
       var grad = ctx.createLinearGradient(0, 0, 0, bandH);
-      grad.addColorStop(0, 'rgba(255,77,94,0.30)');
-      grad.addColorStop(1, 'rgba(255,77,94,0)');
+      grad.addColorStop(0, 'rgba(255,56,56,0.30)');
+      grad.addColorStop(1, 'rgba(255,56,56,0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, stage.w, bandH);
-      ctx.strokeStyle = 'rgba(255,77,94,0.5)';
+      ctx.strokeStyle = 'rgba(255,56,56,0.5)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (var x = 0; x <= stage.w; x += 8) {
@@ -233,11 +234,11 @@
       // Boss identity
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(232,242,255,0.85)';
+      ctx.fillStyle = 'rgba(209,247,224,0.85)';
       ctx.font = '800 clamp(18px, 3.2vw, 30px) ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.fillText(boss.name, stage.w / 2, stage.h * 0.16);
-      ctx.fillStyle = 'rgba(232,242,255,0.42)';
-      ctx.font = '600 12px system-ui, -apple-system, Segoe UI, sans-serif';
+      ctx.fillStyle = 'rgba(209,247,224,0.42)';
+      ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.fillText(boss.sub, stage.w / 2, stage.h * 0.16 + 22);
       ctx.restore();
 

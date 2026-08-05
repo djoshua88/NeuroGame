@@ -93,6 +93,22 @@ log(
 );
 await shot(page, 'ward');
 
+/* The cabinet is the frame every screen lives inside, and the vitals strip is
+   supposed to run on all of them. Both are easy to lose in a restyle and
+   neither would fail loudly, so check them once up front. */
+const cabinet = await page.evaluate(() => {
+  const screen = document.querySelector('#screen');
+  const c = document.querySelector('#ecg-canvas');
+  if (!screen || !c) return { ok: false, why: 'cabinet or vitals strip missing' };
+  const ctx = c.getContext('2d');
+  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+  let lit = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 8) lit++;
+  return { ok: lit > 100, lit };
+});
+if (!cabinet.ok) problems.push('cabinet check failed: ' + JSON.stringify(cabinet));
+log('cabinet ok, vitals strip drawing (' + cabinet.lit + ' lit pixels)');
+
 // ---- ward -----------------------------------------------------------
 const chapterLine = await page.textContent('.atlas-chapter');
 if (!chapterLine || chapterLine.length < 5) problems.push('atlas chapter line empty');

@@ -175,7 +175,7 @@ teach worse than a small pool where it never is.
 
 ---
 
-## 4. The visual identity: "The Neurologist's Bench"
+## 4. The visual identity: arcade cabinet
 
 The first version of this UI was, in the user's words, AI slop — and it was.
 Near-black ground, mint-green and cyan and purple neon, twelve identical
@@ -183,100 +183,58 @@ rounded cards in a grid, tiny uppercase monospace kickers, system fonts,
 one-pixel borders everywhere. It hit most of the tells at once, and it read as
 a SaaS dashboard rather than something you play.
 
-The replacement commits to one physical object: **a mid-century clinical
-instrument**. Enamelled steel chassis, bone-coloured label plates screwed to
-it, amber indicator lamps, an amber-phosphor readout, copper dials. Two
-materials in opposition — cold enamel against warm paper — is what makes a
-physical object read as real, and it gets nowhere near the near-black-plus-one-
-acid-accent palette that dark web UI defaults to.
+The reply to that was a mid-century clinical instrument — enamelled chassis,
+bone label plates, copper dials. Told a second time that it *still* looked like
+slop, the honest diagnosis was that the palette had changed and the skeleton
+had not: still top bar, hero card, stat ring, status strip, card grid. What
+makes something look designed is that somebody drew something, and there was no
+artwork anywhere. So the home screen became **an anatomical plate** — a lateral
+neuraxis, lobes named, tracts pulsing, regions lighting with what you actually
+recall — with the four modes as numbered callouts on the anatomy and their
+words in a legend beside it.
 
-**Colour.** `#16211F` teal-black enamel (a green bias, so it is not the usual
-blue-black), `#EDE3CE` aged label stock, `#191410` sepia ink, `#FFAB2E` lamp
-amber, `#C0824A` copper, with `#D63B31` alarm and a deliberately muted
-`#6FBF73` signal green. Amber is the *live signal* — the lamp, the phosphor,
-the primary action — and everything else is quiet, so the accent still means
-something. Two muted ramps exist, sepia for text on bone and warm grey for
-text on enamel; using the bone ramp on the chassis was what made half the
-secondary text unreadable in the first pass.
+Then the user handed over a reference design and asked for it. That is the
+current skin: **a CRT arcade cabinet running clinical software.**
 
-**Type.** A sturdy transitional serif (Charter, then Georgia) for content,
-because printed instrument labelling and atlas plates are set in serif and it
-is nothing like the sans every generated UI reaches for. Screen-printed
-legends are heavy caps on wide tracking. Readouts are monospace with tabular
-numerals. The wordmark and the pyramidal-cell mark are hand-drawn SVG paths,
-so the identity owes nothing to whatever fonts a machine happens to have.
+**The cabinet.** A moulded bezel around a curved glass screen, with scanlines
+at a 4px pitch and a vignette over everything, both clickable through. The
+bezel thins on a phone rather than being dropped, because the frame is the
+whole conceit. A vitals strip sweeps along the bottom of the glass on *every*
+screen, menus included: the fiction is that the machine is always monitoring
+something, and a dead strip reads as broken hardware rather than as an idle
+menu.
 
-**Layout.** Repainting was not enough — told a second time that it still read
-as slop, the honest diagnosis was that the palette had changed and the skeleton
-had not. It was still top bar, hero card, stat ring, status strip, card grid,
-settings panel: the shape of a generated web app, in nicer colours. What makes
-something look designed is that somebody *drew* something, and there was no
-artwork anywhere.
+**Four phosphors, and each means exactly one thing.** Green `#3EF080` is the
+system — chrome, borders, correct answers, "you are here". Amber `#FFB326` is
+score and action — readouts, primary buttons, live signal. Cyan `#26F0F0` is
+labels and keys: what a thing is *called*, never what it does. Red `#FF3838` is
+danger — the boss, wrong answers, lives lost. Because each colour carries one
+job, the screen can be read at a glance without labels doing the work.
 
-So the home screen is now **an anatomical plate**: a lateral neuraxis in ink,
-its four lobes named and tinted, tracts carrying signal pulses along real
-pathways, and each region blooming amber in proportion to how well you actually
-recall the chapters it is about. Knowing your visual pathway lights the
-occipital lobe. The 36-day map is a chart of index cards with a red tab on
-today; questions are printed on a bone plate set into the machine.
+**One typeface.** Everything is monospace, because a machine of this vintage
+had one. The reference put Courier first; this puts the system UI mono ahead of
+it, which reads identically as terminal but is markedly kinder over a 40-word
+case vignette — and there are 1,541 of those to get through. That is the one
+place the reference was deliberately not followed, and it was followed
+everywhere else.
 
-**The plate and its legend.** The four modes are numbered callouts on the
-anatomy — Triage Rush on the frontal lobe, Lesion Lock on the parietal where
-the body's map is kept, Code Neuro on the brainstem where a deteriorating
-patient is actually lost, Daily Rounds on the temporal lobe where memory is —
-and their words live in a legend beside the drawing.
+**Controls that depress.** Every button has a hard shadow under the cap, lifts
+2px on hover and travels the full shadow depth on press. The travel distance
+and the shadow depth are the same number, which is what makes it read as a
+physical throw rather than as a hover state. Answer options are the exception:
+hovering slides them sideways and only committing pushes them down, so the
+machine can show you which one your hand is on without implying you have
+chosen it.
 
-That split is structural, not stylistic. The first attempt floated the four
-mode cards directly on the anatomy at hand-picked percentages. It looked like
-an idea and photographed like a collision: the cards covered the drawing, their
-text ran into the chapter title, and every viewport width broke it somewhere
-new. Callouts on a plate with their text in a legend cannot collide by
-construction, the drawing gets to be seen, and the modes get room to be read.
-Hovering either half lights both, so the number is never a puzzle. The smoke
-test samples the canvas under each lamp and fails if a callout is pointing at
-empty background, because editing the drawing without moving the sites is
-exactly how that breaks.
+**The plate, restated in phosphor.** The anatomical plate survived the restyle
+and became a scanner map: the neuraxis in green, the mastery bloom still amber,
+the tract pulses still amber. Nothing about the drawing changed except its
+colour, which is the test of whether a drawing was any good.
 
-**Drawing the brain.** Four attempts, and the failures are worth recording
-because each was a different kind of wrong.
-
-1. *Procedural folding over an ellipse.* Long sweeping bezier strokes inside a
-   rounded outline. It read as a leaf with grass on it.
-2. *Offset contours from the outline's own normals.* Better as texture — gyri
-   really do run with the surface — but it failed structurally: the contours
-   faithfully traced the anterior sylvian notch inward, drawing a deep false
-   boundary that split the hemisphere into two blobs.
-3. *Authored sulci over faint generated folding.* The named sulci were right,
-   but authoring ten of them as smooth arcs of similar length produced three
-   near-parallel vertical bars over the central region that read as a barcode
-   ruled across the drawing.
-4. *What shipped.* No generated cortex at all. A brain is recognised by a
-   handful of landmarks in the right places, not by carrying the right *amount*
-   of folding, and a plate that is frankly schematic cannot be caught being
-   subtly wrong the way a near-photographic one can.
-
-The proportions turn out to be the whole game and they are unforgiving.
-Length:height about 1.5. The temporal lobe nearly two fifths of the height —
-thinner and it reads as a sausage stuck on underneath. The lateral fissure at
-about three fifths of the height, near-straight rather than bowed, or the
-temporal lobe hangs like a bag. The re-entrant from the temporal pole up and
-*backward* into the sylvian notch is the single shape that says "brain", but
-cut deep it opens a bay that detaches the temporal lobe again — in a real
-hemisphere it is a slit. The cerebellum and the upper brainstem are drawn
-clipped to *outside* the hemisphere, because in a lateral view most of the stem
-genuinely is hidden, and until their outlines were cut they read as pasted on
-top. Every fissure is struck twice, a dark line then a bone line offset above
-it: a crease needs depth, and a single flat stroke in the same ink as the
-silhouette reads as a second outline.
-
-And one colour rule: **the anatomy is all one ink, and amber means live
-signal.** An earlier pass gave the cerebrum bone, the cerebellum green and the
-brainstem amber, and the plate looked like a toy. A plate you would find in a
-textbook is monochrome; the only thing that glows is what you know.
-
-Everything is CSS, canvas and inline SVG — the grain, the bevels, the lamps,
-the plate itself — so the game is still one file with no assets and no webfont
-that could silently fail to load.
+**Code Neuro gets a health bar.** A crisis you have to beat down is the one
+thing in this game that genuinely is a health bar, so it gets to look like one:
+full width, under the HUD, named after the emergency, flashing under 25%. It is
+what makes the mode feel different before you answer a single question.
 
 ---
 

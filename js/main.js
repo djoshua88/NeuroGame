@@ -44,6 +44,7 @@
     }
 
     NG.ui.mount(root);
+    NG.ecg.start();
     NG.ui.go('ward');
 
     // The audio context needs a gesture; unlock on the first one anywhere.

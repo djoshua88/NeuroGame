@@ -55,23 +55,23 @@
 
   var MARK_SVG =
     '<svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">' +
-    '<circle cx="20" cy="20" r="18.5" fill="#101917" stroke="#C0824A" stroke-width="1.4"/>' +
+    '<circle cx="20" cy="20" r="18.5" fill="#030807" stroke="#26F0F0" stroke-width="1.4"/>' +
     // soma
-    '<path d="M20 12.5 L25.5 22 L14.5 22 Z" fill="#FFAB2E"/>' +
+    '<path d="M20 12.5 L25.5 22 L14.5 22 Z" fill="#FFB326"/>' +
     // apical dendrite and its branches
-    '<path d="M20 12.5 V6" stroke="#FFAB2E" stroke-width="1.6" stroke-linecap="round"/>' +
-    '<path d="M20 8.4 L16 5.2 M20 8.4 L24 5.2" stroke="#FFAB2E" stroke-width="1.2" stroke-linecap="round"/>' +
+    '<path d="M20 12.5 V6" stroke="#FFB326" stroke-width="1.6" stroke-linecap="round"/>' +
+    '<path d="M20 8.4 L16 5.2 M20 8.4 L24 5.2" stroke="#FFB326" stroke-width="1.2" stroke-linecap="round"/>' +
     // basal dendrites
-    '<path d="M14.5 22 L9.5 26 M25.5 22 L30.5 26" stroke="#C0824A" stroke-width="1.2" stroke-linecap="round"/>' +
+    '<path d="M14.5 22 L9.5 26 M25.5 22 L30.5 26" stroke="#26F0F0" stroke-width="1.2" stroke-linecap="round"/>' +
     // axon descending to a terminal bouton
-    '<path d="M20 22 V30" stroke="#FFAB2E" stroke-width="1.6" stroke-linecap="round"/>' +
-    '<circle cx="20" cy="32.2" r="2.1" fill="#D63B31"/>' +
+    '<path d="M20 22 V30" stroke="#FFB326" stroke-width="1.6" stroke-linecap="round"/>' +
+    '<circle cx="20" cy="32.2" r="2.1" fill="#FF3838"/>' +
     '</svg>';
 
   /* Stencil-cut letterforms, drawn as paths so the wordmark is identical
      everywhere and owes nothing to whatever fonts a machine happens to have. */
   var WORDMARK_SVG =
-    '<svg class="brand-wordmark" viewBox="0 0 268 24" fill="#EDE3CE" aria-label="NeuroGame" role="img">' +
+    '<svg class="brand-wordmark" viewBox="0 0 268 24" fill="#D1F7E0" aria-label="NeuroGame" role="img">' +
     // N
     '<path d="M0 22V2h5l9 12V2h5v20h-5L5 10v12z"/>' +
     // E
@@ -252,30 +252,30 @@
      reading as a form. */
   var MODE_GLYPH = {
     triage:
-      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#FFAB2E" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#FFB326" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<rect x="8" y="4" width="24" height="9" rx="2" opacity="0.35"/>' +
       '<rect x="8" y="15" width="24" height="9" rx="2" opacity="0.65"/>' +
       '<rect x="8" y="26" width="24" height="9" rx="2"/>' +
-      '<path d="M4 38h32" stroke="#D63B31" stroke-dasharray="3 3"/></svg>',
+      '<path d="M4 38h32" stroke="#FF3838" stroke-dasharray="3 3"/></svg>',
     lesion:
-      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#C0824A" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#26F0F0" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M6 17c0-6 5-11 12-11 7 0 12 4 12 10 0 3-1 5-3 7"/>' +
       '<path d="M6 17c0 5 3 8 7 9"/>' +
       '<circle cx="24" cy="25" r="8"/><path d="M24 15v4M24 31v4M14 25h4M30 25h4"/>' +
-      '<circle cx="24" cy="25" r="1.6" fill="#C0824A"/></svg>',
+      '<circle cx="24" cy="25" r="1.6" fill="#26F0F0"/></svg>',
     boss:
-      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#D63B31" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#FF3838" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M2 22h8l3-11 5 20 4-13 3 4h11"/>' +
-      '<circle cx="20" cy="34" r="2.4" fill="#D63B31" stroke="none"/></svg>',
+      '<circle cx="20" cy="34" r="2.4" fill="#FF3838" stroke="none"/></svg>',
     rounds:
-      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#6FBF73" ' +
+      '<svg class="modeentry-glyph" viewBox="0 0 40 40" fill="none" stroke="#3EF080" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<rect x="5" y="9" width="22" height="26" rx="2"/>' +
       '<path d="M10 4v6M22 4v6M5 16h22" opacity="0.7"/>' +
-      '<circle cx="29" cy="27" r="8" fill="#101917"/>' +
+      '<circle cx="29" cy="27" r="8" fill="#030807"/>' +
       '<path d="M29 23v4l3 2"/></svg>'
   };
 
