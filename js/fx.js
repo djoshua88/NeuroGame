@@ -6,18 +6,22 @@
   var U = NG.util;
   var FX = (NG.fx = {});
 
+  /* Matches the stylesheet's instrument palette: an amber-phosphor trace on
+     enamel, copper rules, bone text. Deliberately not green-on-black. */
   FX.PALETTE = {
-    bg: '#05070d',
-    grid: 'rgba(64,224,208,0.06)',
-    trace: '#3ef0a0',
-    traceDim: 'rgba(62,240,160,0.25)',
-    warn: '#ffb340',
-    bad: '#ff4d5e',
-    good: '#3ef0a0',
-    cool: '#4cc9f0',
-    ink: '#e8f2ff',
-    muted: '#7f93ad',
-    accent: '#b388ff'
+    bg: '#101917',
+    grid: 'rgba(192,130,74,0.07)',
+    trace: '#ffab2e',
+    traceDim: 'rgba(255,171,46,0.3)',
+    warn: '#ffd07a',
+    bad: '#d63b31',
+    good: '#6fbf73',
+    cool: '#c0824a',
+    ink: '#ede3ce',
+    muted: '#7d6f60',
+    accent: '#ffab2e',
+    bone: '#ede3ce',
+    enamel: '#16211f'
   };
 
   function Stage(canvas) {
@@ -311,6 +315,21 @@
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    ctx.restore();
+  };
+
+  /* Warm pool of light in the middle, darkening to the edges - the single
+     cheapest way to stop a large flat field reading as empty space. */
+  FX.drawBench = function (ctx, stage) {
+    var g = ctx.createRadialGradient(
+      stage.w / 2, stage.h * 0.42, Math.min(stage.w, stage.h) * 0.1,
+      stage.w / 2, stage.h * 0.42, Math.max(stage.w, stage.h) * 0.72
+    );
+    g.addColorStop(0, '#1b2825');
+    g.addColorStop(1, '#0b1211');
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, stage.w, stage.h);
     ctx.restore();
   };
 

@@ -197,6 +197,7 @@
       }
       ctx.restore();
 
+      FX.drawBench(ctx, stage);
       FX.drawGrid(ctx, stage, 38);
 
       // The crisis as an encroaching band from the top

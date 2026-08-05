@@ -343,16 +343,20 @@
     // ---- loop --------------------------------------------------------
     stage.start(function (dt, rawDt, ctx) {
       // background
+      FX.drawBench(ctx, stage);
       FX.drawGrid(ctx, stage, 40);
       var worstHealth = 1;
       st.pods.forEach(function (p) {
         worstHealth = Math.min(worstHealth, 1 - U.clamp(p.y / crashY(), 0, 1));
       });
+      // The trace belongs to the bedside monitor at the bottom of the bench,
+      // not floating in the middle of an empty field.
       FX.drawEkg(ctx, stage, {
-        y: stage.h * 0.5,
-        amp: Math.min(80, stage.h * 0.16),
+        y: crashY() - 44,
+        amp: Math.min(46, stage.h * 0.09),
         health: st.lives / LIVES,
-        speed: 0.5 + st.wave * 0.05
+        speed: 0.5 + st.wave * 0.05,
+        lineWidth: 2.2
       });
       drawLanes(ctx);
 
@@ -383,7 +387,7 @@
           stage.timeScale = 1;
         }
         ctx.save();
-        ctx.fillStyle = 'rgba(179,136,255,0.06)';
+        ctx.fillStyle = 'rgba(255,171,46,0.05)';
         ctx.fillRect(0, 0, stage.w, stage.h);
         ctx.restore();
         refreshHud();
@@ -439,7 +443,7 @@
       var lanes = maxPods();
       var w = podWidth();
       ctx.save();
-      ctx.strokeStyle = 'rgba(120,180,220,0.07)';
+      ctx.strokeStyle = 'rgba(192,130,74,0.09)';
       ctx.lineWidth = 1;
       for (var i = 0; i < lanes; i++) {
         var slot = (stage.w / (lanes + 1)) * (i + 1);
@@ -453,14 +457,14 @@
       // The holding line: queued cases stop here, so it is visible proof that
       // nothing can reach the crash line before you have read it.
       var hold = holdY();
-      ctx.strokeStyle = 'rgba(120,180,220,0.16)';
+      ctx.strokeStyle = 'rgba(192,130,74,0.2)';
       ctx.setLineDash([3, 9]);
       ctx.beginPath();
       ctx.moveTo(0, hold);
       ctx.lineTo(stage.w, hold);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(120,180,220,0.34)';
+      ctx.fillStyle = 'rgba(192,130,74,0.45)';
       ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
@@ -468,7 +472,7 @@
 
       if (!st.frozen && st.pods.length < lanes) {
         var pulse = 0.35 + 0.35 * Math.sin(stage.time * 5);
-        ctx.fillStyle = 'rgba(76,201,240,' + pulse.toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(255,171,46,' + pulse.toFixed(3) + ')';
         ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
@@ -493,7 +497,7 @@
         pod.flash = Math.max(0, pod.flash - 0.05);
 
         var color = !pod.focused
-          ? FX.PALETTE.muted
+          ? '#8d8272'
           : urgency > 0.78
             ? FX.PALETTE.bad
             : urgency > 0.5
@@ -513,14 +517,14 @@
         }
 
         FX.roundRect(ctx, x - w / 2, y - h / 2, w, h, 13);
-        ctx.fillStyle = focused ? 'rgba(8,16,28,0.95)' : 'rgba(8,16,28,0.75)';
+        ctx.fillStyle = focused ? '#ede3ce' : 'rgba(237,227,206,0.5)';
         ctx.fill();
         ctx.strokeStyle = color;
         ctx.lineWidth = focused ? 2.6 : 1.3;
         ctx.stroke();
 
         if (focused) {
-          ctx.strokeStyle = 'rgba(62,240,160,0.32)';
+          ctx.strokeStyle = 'rgba(255,171,46,0.55)';
           ctx.lineWidth = 1;
           FX.roundRect(ctx, x - w / 2 - 4, y - h / 2 - 4, w + 8, h + 8, 16);
           ctx.stroke();
@@ -540,10 +544,10 @@
         if (pod.focused) {
           // Seconds left, so the window is a number you can plan against
           // rather than a bar you have to eyeball.
-          ctx.fillStyle = urgency > 0.72 ? FX.PALETTE.bad : 'rgba(232,242,255,0.55)';
+          ctx.fillStyle = urgency > 0.72 ? FX.PALETTE.bad : 'rgba(25,20,16,0.6)';
           ctx.fillText(Math.ceil(pod.left / 1000) + 's', x + w / 2 - pad, y - h / 2 + 10);
         } else {
-          ctx.fillStyle = 'rgba(232,242,255,0.34)';
+          ctx.fillStyle = 'rgba(25,20,16,0.42)';
           ctx.fillText('WAITING', x + w / 2 - pad, y - h / 2 + 10);
         }
 
@@ -553,17 +557,17 @@
         ctx.font = previewFont;
         var label = pod.p.lead || pod.p.stem;
         var lines = FX.wrap(ctx, label, w - pad * 2, previewFont);
-        ctx.fillStyle = 'rgba(232,242,255,0.92)';
+        ctx.fillStyle = '#191410';
         ctx.fillText(lines[0] || '', left, y - h / 2 + 28);
         if (lines[1]) {
-          ctx.fillStyle = 'rgba(232,242,255,0.58)';
+          ctx.fillStyle = 'rgba(25,20,16,0.62)';
           var second = lines[2] ? lines[1].replace(/\s+\S*$/, '') + '…' : lines[1];
           ctx.fillText(second, left, y - h / 2 + 44);
         }
 
         // vitals bar
         var barW = w - pad * 2;
-        ctx.fillStyle = 'rgba(255,255,255,0.10)';
+        ctx.fillStyle = 'rgba(25,20,16,0.18)';
         ctx.fillRect(left, y + h / 2 - 17, barW, 5);
         ctx.fillStyle = color;
         ctx.fillRect(left, y + h / 2 - 17, barW * (1 - urgency), 5);

@@ -202,6 +202,7 @@
     // ---- loop --------------------------------------------------------
     stage.start(function (dt, rawDt, ctx) {
       layout = NX.layout(stage);
+      FX.drawBench(ctx, stage);
       FX.drawGrid(ctx, stage, 44);
 
       if (st.phase === 'asking' && st.current) {

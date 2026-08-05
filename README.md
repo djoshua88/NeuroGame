@@ -159,6 +159,18 @@ confirms a scoped run serves *only* the selected chapters, measures how long
 questions actually stay answerable (failing below a five-second floor), and fails
 on any console error or layout overflow.
 
+## Design
+
+The game looks like a mid-century clinical instrument — enamelled chassis,
+bone label plates, amber indicator lamps and phosphor, copper dials — because a
+machine you operate is a better model for a game than a dashboard is. The mode
+selector is a bank of physically different controls rather than four identical
+cards: a wide amber rocker, a red button under a hazard guard, a copper dial, a
+quiet green push-button. All of it is CSS and inline SVG, so there are still no
+assets and no webfont that can fail to load.
+[`docs/DESIGN.md`](docs/DESIGN.md) records the palette, the type and why the
+first attempt was thrown away.
+
 ## Design basis
 
 The mechanics are not decoration. Every one of them is aimed at a construct that

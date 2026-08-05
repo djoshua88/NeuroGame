@@ -67,7 +67,7 @@ blueprint code, and the scheduler surfaces what you are worst at.
 | **Hedonic value** | 0.431 → intention | Real-time descent and crash line, combo multipliers, particles, screen shake, procedural monitor audio, the adrenaline meter and its slow-motion Code Neuro window, deteriorating boss vitals. |
 | **Enjoyment** | 0.355 → intention | Difficulty tracks live performance: the item drawer eases its tier band toward your last eight answers, so a struggling player gets snap decisions and a hot player gets long reasoning cases. |
 | **Usefulness** | 0.355 → intention | Content is the actual exam blueprint, tagged by ABPN Dimension-1 code. The ward opens on the chapter the 36-day schedule says is today and counts down to the exam date. Chapter selection scopes every run to what you are actually revising, with presets for today, this week, your weakest six, and everything untouched. |
-| **Attitude** | 0.466 → intention | One coherent identity — the clinical-monitor aesthetic, the on-call framing, ranks from Sub-Intern to Neurologist — rather than generic badges stapled to a quiz. |
+| **Attitude** | 0.466 → intention | One coherent identity — see section 3 — rather than generic badges stapled to a quiz. |
 | **Socialness** | 0.472 → usefulness | Exportable profile codes that can be carried between browsers or handed to someone studying the same guide. Deliberately offline: an account system would cost more ease of use than the socialness is worth. |
 
 The one place the evidence was *not* followed: socialness has real support
@@ -175,7 +175,53 @@ teach worse than a small pool where it never is.
 
 ---
 
-## 4. Known limitations
+## 4. The visual identity: "The Neurologist's Bench"
+
+The first version of this UI was, in the user's words, AI slop — and it was.
+Near-black ground, mint-green and cyan and purple neon, twelve identical
+rounded cards in a grid, tiny uppercase monospace kickers, system fonts,
+one-pixel borders everywhere. It hit most of the tells at once, and it read as
+a SaaS dashboard rather than something you play.
+
+The replacement commits to one physical object: **a mid-century clinical
+instrument**. Enamelled steel chassis, bone-coloured label plates screwed to
+it, amber indicator lamps, an amber-phosphor readout, copper dials. Two
+materials in opposition — cold enamel against warm paper — is what makes a
+physical object read as real, and it gets nowhere near the near-black-plus-one-
+acid-accent palette that dark web UI defaults to.
+
+**Colour.** `#16211F` teal-black enamel (a green bias, so it is not the usual
+blue-black), `#EDE3CE` aged label stock, `#191410` sepia ink, `#FFAB2E` lamp
+amber, `#C0824A` copper, with `#D63B31` alarm and a deliberately muted
+`#6FBF73` signal green. Amber is the *live signal* — the lamp, the phosphor,
+the primary action — and everything else is quiet, so the accent still means
+something. Two muted ramps exist, sepia for text on bone and warm grey for
+text on enamel; using the bone ramp on the chassis was what made half the
+secondary text unreadable in the first pass.
+
+**Type.** A sturdy transitional serif (Charter, then Georgia) for content,
+because printed instrument labelling and atlas plates are set in serif and it
+is nothing like the sans every generated UI reaches for. Screen-printed
+legends are heavy caps on wide tracking. Readouts are monospace with tabular
+numerals. The wordmark and the pyramidal-cell mark are hand-drawn SVG paths,
+so the identity owes nothing to whatever fonts a machine happens to have.
+
+**Layout.** The mode selector is not four identical cards. It is a bank of
+physically different controls: a wide amber rocker for Triage Rush, a red
+button under a hazard-striped guard for Code Neuro, a copper dial for Lesion
+Lock, a quieter green push-button for Daily Rounds — each with its own drawn
+glyph, its own span in a twelve-column grid, and its own actuator colour. A
+real machine has exactly one big red button, and that asymmetry is what stops
+a panel reading as generated. The 36-day map is a chart of index cards with a
+red tab on today; questions are printed on a bone plate set into the machine.
+
+Everything is CSS and inline SVG — the grain, the bevels, the lamps, the
+dials, the marks — so the game is still one file with no assets and no
+webfont that could silently fail to load.
+
+---
+
+## 5. Known limitations
 
 - **Lesion Lock has 80 items.** Enough for a 20-case run with the scheduler
   re-serving, but it repeats sooner than the other modes. Growing it means tagging

@@ -42,14 +42,62 @@
     return NG.selection.schedule();
   };
 
+  /* Hand-drawn identity rather than a gradient square with initials in it:
+     a pyramidal cell whose axon becomes the underline of the wordmark, and
+     a stencil-cut logotype. Inline SVG, so it never depends on a font. */
+  function svg(markup, cls) {
+    var wrap = U.el('span', cls);
+    wrap.innerHTML = markup;
+    return wrap.firstChild;
+  }
+
+  var MARK_SVG =
+    '<svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">' +
+    '<circle cx="20" cy="20" r="18.5" fill="#101917" stroke="#C0824A" stroke-width="1.4"/>' +
+    // soma
+    '<path d="M20 12.5 L25.5 22 L14.5 22 Z" fill="#FFAB2E"/>' +
+    // apical dendrite and its branches
+    '<path d="M20 12.5 V6" stroke="#FFAB2E" stroke-width="1.6" stroke-linecap="round"/>' +
+    '<path d="M20 8.4 L16 5.2 M20 8.4 L24 5.2" stroke="#FFAB2E" stroke-width="1.2" stroke-linecap="round"/>' +
+    // basal dendrites
+    '<path d="M14.5 22 L9.5 26 M25.5 22 L30.5 26" stroke="#C0824A" stroke-width="1.2" stroke-linecap="round"/>' +
+    // axon descending to a terminal bouton
+    '<path d="M20 22 V30" stroke="#FFAB2E" stroke-width="1.6" stroke-linecap="round"/>' +
+    '<circle cx="20" cy="32.2" r="2.1" fill="#D63B31"/>' +
+    '</svg>';
+
+  /* Stencil-cut letterforms, drawn as paths so the wordmark is identical
+     everywhere and owes nothing to whatever fonts a machine happens to have. */
+  var WORDMARK_SVG =
+    '<svg class="brand-wordmark" viewBox="0 0 268 24" fill="#EDE3CE" aria-label="NeuroGame" role="img">' +
+    // N
+    '<path d="M0 22V2h5l9 12V2h5v20h-5L5 10v12z"/>' +
+    // E
+    '<path d="M24 22V2h15v4.4H29v3.4h9v4.3h-9v3.5h10V22z"/>' +
+    // U (stencil break at the base)
+    '<path d="M44 2h5v12.2c0 2 1.2 3.2 3.2 3.2s3.3-1.2 3.3-3.2V2h5v12.6c0 4.8-3.3 7.8-8.3 7.8s-8.2-3-8.2-7.8z"/>' +
+    // R
+    '<path d="M66 22V2h9.6c4.6 0 7.3 2.5 7.3 6.5 0 2.8-1.4 4.8-3.7 5.7l4.3 7.8h-5.6l-3.6-7h-3.3v7zm5-11.2h4c1.8 0 2.8-.9 2.8-2.4S76.8 6 75 6h-4z"/>' +
+    // O
+    '<path d="M97.6 22.6c-6 0-10.3-4.4-10.3-10.6S91.6 1.4 97.6 1.4 108 5.8 108 12s-4.3 10.6-10.4 10.6m0-4.6c3 0 5.2-2.4 5.2-6s-2.2-6-5.2-6-5.1 2.4-5.1 6 2.1 6 5.1 6"/>' +
+    // G, with the crossbar cut like a stencil
+    '<path d="M133 12.4v8.2c-2 1.3-4.8 2-7.7 2-6.4 0-10.9-4.4-10.9-10.6s4.4-10.6 10.7-10.6c3.4 0 6.2 1.2 8 3.3l-3.3 3.2c-1.1-1.3-2.7-2-4.6-2-3.3 0-5.6 2.4-5.6 6.1s2.3 6.2 5.8 6.2c1 0 2-.2 2.8-.6v-2.2h-3.6v-3z"/>' +
+    // A
+    '<path d="M136.6 22 144.2 2h5.3l7.6 20h-5.4l-1.3-3.8h-7.2l-1.3 3.8zm8.2-8h4.4l-2.2-6.4z"/>' +
+    // M
+    '<path d="M160 22V2h5.6l5.4 10.6L176.4 2h5.6v20h-4.8V11.2l-4.4 8.4h-2.6l-4.4-8.4V22z"/>' +
+    // E
+    '<path d="M186 22V2h15v4.4h-10v3.4h9v4.3h-9v3.5h10V22z"/>' +
+    '</svg>';
+
   function topBar(activeName) {
     var bar = U.el('header', 'topbar');
     var brand = U.el('button', 'brand');
     brand.type = 'button';
-    brand.innerHTML = '';
-    brand.appendChild(U.el('span', 'brand-mark', 'NG'));
+    brand.setAttribute('aria-label', 'NeuroGame home');
+    brand.appendChild(svg(MARK_SVG));
     var brandText = U.el('span', 'brand-text');
-    brandText.appendChild(U.el('span', 'brand-title', 'NEUROGAME'));
+    brandText.appendChild(svg(WORDMARK_SVG));
     brandText.appendChild(U.el('span', 'brand-sub', 'ABPN neurology, played'));
     brand.appendChild(brandText);
     brand.addEventListener('click', function () {
@@ -197,10 +245,43 @@
     return wrap;
   }
 
+  /* A drawn glyph per control. Line art in the control's own colour: enough
+     to make the panel legible at a glance and to stop four text blocks from
+     reading as a form. */
+  var MODE_GLYPH = {
+    triage:
+      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#FFAB2E" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="8" y="4" width="24" height="9" rx="2" opacity="0.35"/>' +
+      '<rect x="8" y="15" width="24" height="9" rx="2" opacity="0.65"/>' +
+      '<rect x="8" y="26" width="24" height="9" rx="2"/>' +
+      '<path d="M4 38h32" stroke="#D63B31" stroke-dasharray="3 3"/></svg>',
+    lesion:
+      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#C0824A" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M6 17c0-6 5-11 12-11 7 0 12 4 12 10 0 3-1 5-3 7"/>' +
+      '<path d="M6 17c0 5 3 8 7 9"/>' +
+      '<circle cx="24" cy="25" r="8"/><path d="M24 15v4M24 31v4M14 25h4M30 25h4"/>' +
+      '<circle cx="24" cy="25" r="1.6" fill="#C0824A"/></svg>',
+    boss:
+      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#D63B31" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M2 22h8l3-11 5 20 4-13 3 4h11"/>' +
+      '<circle cx="20" cy="34" r="2.4" fill="#D63B31" stroke="none"/></svg>',
+    rounds:
+      '<svg class="modecard-glyph" viewBox="0 0 40 40" fill="none" stroke="#6FBF73" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="5" y="9" width="22" height="26" rx="2"/>' +
+      '<path d="M10 4v6M22 4v6M5 16h22" opacity="0.7"/>' +
+      '<circle cx="29" cy="27" r="8" fill="#101917"/>' +
+      '<path d="M29 23v4l3 2"/></svg>'
+  };
+
   function modeCard(cfg) {
     var card = U.el('button', 'modecard modecard-' + cfg.key);
     card.type = 'button';
     var head = U.el('div', 'modecard-head');
+    if (MODE_GLYPH[cfg.key]) head.appendChild(svg(MODE_GLYPH[cfg.key]));
     head.appendChild(U.el('span', 'modecard-kicker', cfg.kicker));
     if (cfg.badge) head.appendChild(U.el('span', 'modecard-badge', cfg.badge));
     card.appendChild(head);
@@ -349,6 +430,8 @@
     strip.appendChild(roundsBtn);
     page.appendChild(strip);
 
+    // The controls come before the settings: what you came to do should be
+    // the first thing on the panel, not the third.
     var setup = U.el('section', 'setup');
     setup.appendChild(chapterControl(function () {
       UI.go('ward');
@@ -356,7 +439,6 @@
     setup.appendChild(paceControl(function () {
       UI.go('ward');
     }));
-    page.appendChild(setup);
 
     // modes, scoped to the chapters in play
     var chapters = NG.selection.daysOrNull();
@@ -441,6 +523,7 @@
       })
     );
     page.appendChild(grid);
+    page.appendChild(setup);
 
     // weak areas
     var weak = NG.deck.weakDays(4);

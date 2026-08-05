@@ -180,6 +180,12 @@ HEADER_PHRASE = {
     "think first": "what should you think of first?",
     "why": "why is that the pattern?",
     "do not delay for": "what should you not delay for?",
+    # Headers that are already questions: "what is the what it can localize?"
+    # is not English.
+    "what it can localize": "what can it localize?",
+    "what it answers": "what does it answer?",
+    "what it can localise": "what can it localise?",
+    "why it matters": "why does it matter?",
 }
 
 # Bare properties whose value is a description. "Conduction - what is the
@@ -458,6 +464,8 @@ def quality_problem(item: dict[str, Any]) -> str | None:
         return "malformed stem"
     if re.search(r"\b[a-z][A-Z]", stem):  # "tB/fungal"
         return "broken capitalisation"
+    if re.search(r"\bthe (what|why|how|when|which)\b", stem, re.I):
+        return "question word used as a noun"
     if not item["why"]["a"]:
         return "no explanation"
     opts = item["o"]

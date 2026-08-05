@@ -43,14 +43,16 @@
     { id: 'diffuse', short: 'DIF', label: 'Diffuse / multifocal', disp: 'Diffuse · multifocal', x: 180, y: 570, r: 54, g: 'diffuse' }
   ];
 
+  /* One warm family, separated by value rather than by hue: an anatomical
+     plate printed in copper inks, not a set of neon category colours. */
   var GROUP_COLOR = {
-    cortex: '#4cc9f0',
-    deep: '#b388ff',
-    stem: '#ffb340',
-    special: '#3ef0a0',
-    cord: '#63d7ff',
-    periph: '#ff8fa3',
-    diffuse: '#8aa0b8'
+    cortex: '#e8b26a',
+    deep: '#c98f5a',
+    stem: '#ffab2e',
+    special: '#a8b98a',
+    cord: '#d9a86a',
+    periph: '#c98276',
+    diffuse: '#8d8272'
   };
 
   N.NODES = NODES;
@@ -143,8 +145,8 @@
     ctx.lineJoin = 'round';
 
     // ---- cerebrum
-    ctx.fillStyle = 'rgba(76,201,240,0.055)';
-    ctx.strokeStyle = 'rgba(120,180,220,0.30)';
+    ctx.fillStyle = 'rgba(237,227,206,0.045)';
+    ctx.strokeStyle = 'rgba(192,130,74,0.5)';
     ctx.lineWidth = Math.max(1, L.r(2.4));
     ellipse(ctx, L, 480, 195, 320, 150);
     ctx.fill();
@@ -156,7 +158,7 @@
     ctx.stroke();
 
     // central sulcus: the frontal/parietal boundary
-    ctx.strokeStyle = 'rgba(120,180,220,0.22)';
+    ctx.strokeStyle = 'rgba(192,130,74,0.32)';
     ctx.lineWidth = Math.max(1, L.r(1.8));
     ctx.beginPath();
     ctx.moveTo(L.x(392), L.y(58));
@@ -164,20 +166,20 @@
     ctx.stroke();
 
     // ---- brainstem
-    ctx.fillStyle = 'rgba(255,179,64,0.06)';
-    ctx.strokeStyle = 'rgba(255,179,64,0.32)';
+    ctx.fillStyle = 'rgba(255,171,46,0.07)';
+    ctx.strokeStyle = 'rgba(255,171,46,0.42)';
     ctx.lineWidth = Math.max(1, L.r(2.2));
     brainstemPath(ctx, L);
     ctx.fill();
     ctx.stroke();
 
     // ---- cerebellum
-    ctx.fillStyle = 'rgba(62,240,160,0.06)';
-    ctx.strokeStyle = 'rgba(62,240,160,0.32)';
+    ctx.fillStyle = 'rgba(168,185,138,0.07)';
+    ctx.strokeStyle = 'rgba(168,185,138,0.4)';
     ellipse(ctx, L, 838, 372, 92, 66);
     ctx.fill();
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(62,240,160,0.18)';
+    ctx.strokeStyle = 'rgba(168,185,138,0.24)';
     ctx.lineWidth = Math.max(1, L.r(1.1));
     for (var f = 0; f < 5; f++) {
       ctx.beginPath();
@@ -187,7 +189,7 @@
     }
 
     // ---- cord segments below the medulla
-    ctx.strokeStyle = 'rgba(99,215,255,0.26)';
+    ctx.strokeStyle = 'rgba(217,168,106,0.32)';
     ctx.lineWidth = Math.max(1, L.r(1.5));
     for (var s = 0; s < 6; s++) {
       var sy = 512 + s * 22;
@@ -198,7 +200,7 @@
     }
 
     // ---- visual pathway: eye -> chiasm -> back toward the occipital lobe
-    ctx.strokeStyle = 'rgba(62,240,160,0.30)';
+    ctx.strokeStyle = 'rgba(168,185,138,0.38)';
     ctx.lineWidth = Math.max(1, L.r(2));
     ctx.beginPath();
     ctx.arc(L.x(96), L.y(286), L.r(19), 0, Math.PI * 2);
@@ -211,7 +213,7 @@
     ctx.stroke();
 
     // ---- peripheral chain: cord -> nerve -> NMJ -> muscle
-    ctx.strokeStyle = 'rgba(255,143,163,0.32)';
+    ctx.strokeStyle = 'rgba(201,130,118,0.4)';
     ctx.lineWidth = Math.max(1, L.r(2.4));
     ctx.beginPath();
     ctx.moveTo(L.x(730), L.y(582));
@@ -237,20 +239,20 @@
       var isReveal = o.reveal === n.id;
       var hot = isCorrect || isWrong || isReveal;
 
-      var fill = 'rgba(9,14,24,0.86)';
+      var fill = 'rgba(16,25,23,0.9)';
       var stroke = base;
       var width = 2;
 
       if (isCorrect || isReveal) {
-        fill = 'rgba(62,240,160,0.24)';
-        stroke = FX.PALETTE.good;
+        fill = 'rgba(255,171,46,0.26)';
+        stroke = FX.PALETTE.trace;
         width = 3.4;
       } else if (isWrong) {
-        fill = 'rgba(255,77,94,0.24)';
+        fill = 'rgba(214,59,49,0.28)';
         stroke = FX.PALETTE.bad;
         width = 3.4;
       } else if (isHover) {
-        fill = 'rgba(255,255,255,0.12)';
+        fill = 'rgba(237,227,206,0.14)';
         width = 3;
       }
 
@@ -260,7 +262,7 @@
         var pulse = 0.5 + 0.5 * Math.sin(t * 7);
         ctx.beginPath();
         ctx.arc(cx, cy, r * (1.08 + pulse * 0.18), 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(62,240,160,' + (0.16 + pulse * 0.3) + ')';
+        ctx.strokeStyle = 'rgba(255,171,46,' + (0.18 + pulse * 0.34) + ')';
         ctx.lineWidth = Math.max(1, L.r(2));
         ctx.stroke();
       }
@@ -321,10 +323,10 @@
         boxY = job.y - padY;
       }
       // A dark plate keeps the label readable wherever it lands.
-      ctx.fillStyle = 'rgba(5,8,14,0.74)';
+      ctx.fillStyle = 'rgba(16,25,23,0.82)';
       FX.roundRect(ctx, boxX, boxY, wpx + padX * 2, labelSize + padY * 2, labelSize * 0.3);
       ctx.fill();
-      ctx.fillStyle = job.color || (job.hot ? FX.PALETTE.ink : 'rgba(232,242,255,0.74)');
+      ctx.fillStyle = job.color || (job.hot ? FX.PALETTE.ink : 'rgba(237,227,206,0.76)');
       ctx.fillText(job.text, job.x, job.y);
     }
 

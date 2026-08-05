@@ -13,3 +13,7 @@ node_modules/
 # thing you open) and build/neurogame-artifact.html (a body-only variant for
 # hosting, regenerate on demand).
 build/
+
+# Python bytecode from importing the build tools during checks.
+__pycache__/
+*.pyc
