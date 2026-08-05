@@ -281,53 +281,88 @@ for (let i = 0; i < 12; i++) {
 log(`triage: answered ${triageAnswered}`);
 if (triageAnswered < 6) problems.push('triage answered too few: ' + triageAnswered);
 
-/* Read the stem only when the panel is actually answerable. Timing from a
-   panel that is still showing a revealed answer measures the tail of the
-   explanation window, not the thinking window. */
-async function answerableStem(page) {
+/* A wrong answer's explanation must wait for the player. This used to expire
+   on a 3.4s timer with nothing to press, which is the one thing the whole
+   design says must never happen: time pressure belongs on recall, not on
+   reading why you were wrong. */
+if (!(await page.locator('.page-results').count())) {
+  await page.waitForTimeout(700);
+  const wrongAnswered = await answerPanel(page, { correct: false });
+  if (wrongAnswered) {
+    const stemAtReveal = await page.evaluate(
+      () => (document.querySelector('.qpanel-stem') || {}).textContent
+    );
+    await page.waitForTimeout(6500);
+    const held = await page.evaluate(() => ({
+      verdict: !!document.querySelector('.qpanel-verdict'),
+      stem: (document.querySelector('.qpanel-stem') || {}).textContent,
+      button: !!document.querySelector('.readbar-btn')
+    }));
+    if (!held.verdict) problems.push('explanation auto-dismissed after a wrong answer');
+    if (held.stem !== stemAtReveal) problems.push('question advanced on its own after a wrong answer');
+    if (!held.button) problems.push('no continue control while an explanation is held');
+    log('wrong answer holds its explanation: ' + (held.verdict && held.button));
+    // and the button really advances
+    await page.click('.readbar-btn');
+    await page.waitForTimeout(500);
+    const moved = await page.evaluate(
+      () => (document.querySelector('.qpanel-stem') || {}).textContent
+    );
+    if (moved === stemAtReveal && !(await page.locator('.page-results').count())) {
+      problems.push('continue button did not advance the run');
+    }
+  }
+}
+
+/* The state of the question panel: what it is asking, and whether it is still
+   accepting an answer. */
+async function panelState(page) {
   return page.evaluate(() => {
     const stem = document.querySelector('.qpanel-stem');
     const opts = Array.from(document.querySelectorAll('.qopt'));
-    if (!stem || !opts.length || opts.some((o) => o.disabled)) return null;
-    return stem.textContent;
+    if (!stem || !opts.length) return { stem: null, answerable: false };
+    return { stem: stem.textContent, answerable: !opts.some((o) => o.disabled) };
   });
 }
 
 async function measureThinkWindows(page, samples) {
   const windows = [];
-  let previous = await answerableStem(page);
+  let previous = (await panelState(page)).stem;
   for (let s = 0; s < samples; s++) {
     // Time from a stem *transition*, never from whatever happens to be on
     // screen when we start looking - otherwise the first sample measures the
     // remainder of a question already in progress and reads far too short.
     let first = null;
     for (let wait = 0; wait < 300; wait++) {
-      const seen = await answerableStem(page);
-      if (seen && seen !== previous) {
-        first = seen;
+      const seen = await panelState(page);
+      if (seen.stem && seen.answerable && seen.stem !== previous) {
+        first = seen.stem;
         break;
       }
+      // A held explanation blocks the run until the player continues, which is
+      // the whole point of it. Clear it so the next question can be timed.
+      if (seen.stem && !seen.answerable) await page.keyboard.press('Space');
       await page.waitForTimeout(100);
     }
     if (!first) break;
     previous = first;
     const started = Date.now();
     let elapsed = 0;
-    // Watch until the stem is replaced, capped well above any real window.
+    /* Stop the clock when the panel stops *accepting an answer*, not when the
+       stem is finally replaced. The earlier version measured the latter, which
+       silently folded the whole explanation window into the number and
+       reported think windows far longer than they really were. */
     for (let tick = 0; tick < 340; tick++) {
       await page.waitForTimeout(100);
-      const now = await page.evaluate(() => {
-        const el = document.querySelector('.qpanel-stem');
-        return el ? el.textContent : null;
-      });
-      if (now !== first) {
+      const now = await panelState(page);
+      if (now.stem !== first || !now.answerable) {
         elapsed = (Date.now() - started) / 1000;
         break;
       }
     }
     if (!elapsed) break;
     windows.push(elapsed);
-    // Clear the post-crash explanation so the next question can be timed.
+    // Leave the reveal so the next sample starts from a fresh question.
     await page.keyboard.press('Space');
     await page.waitForTimeout(150);
     if (await page.locator('.page-results').count()) break;

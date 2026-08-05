@@ -24,7 +24,10 @@
   var DMG_COMBO = 0.7;
   // Fraction of a question's reading window during which vitals hold steady.
   var GRACE_FRACTION = 0.85;
-  var READ_MS = { right: 1600, wrong: 3600 };
+  /* Correct answers move on by themselves after this, scaled by reading pace.
+     Wrong answers hold until the player continues - a deteriorating patient is
+     exactly the situation where you most need to read why you were wrong. */
+  var READ_RIGHT_MS = 2600;
 
   function start(host, opts) {
     var o = opts || {};
@@ -62,7 +65,9 @@
     wrap.insertBefore(bossBar, stageWrap);
 
     var banner = NG.hud.banner(overlay);
-    var readBar = NG.hud.readBar();
+    var readBar = NG.hud.readBar(function () {
+      endReading();
+    });
     readBar.hidden = true;
     overlay.appendChild(readBar);
 
@@ -90,6 +95,7 @@
       grace: 0,
       reading: 0,
       readingTotal: 0,
+      holding: false,
       over: false,
       intro: 2.4,
       current: null,
@@ -164,19 +170,21 @@
       }
 
       panel.reveal(index);
-      beginReading(correct ? READ_MS.right : READ_MS.wrong);
+      beginReading(correct ? READ_RIGHT_MS * NG.pace.get().mult : null);
       refreshHud();
     }
 
     function beginReading(ms) {
       st.frozen = true;
-      st.reading = ms / 1000;
-      st.readingTotal = ms / 1000;
-      readBar.hidden = false;
-      readBar.set(0);
+      st.holding = ms == null;
+      st.reading = st.holding ? 0 : ms / 1000;
+      st.readingTotal = st.reading;
+      readBar.show(st.holding);
     }
 
     function endReading() {
+      if (!st.frozen) return;
+      st.holding = false;
       st.reading = 0;
       readBar.hidden = true;
       if (st.vitals <= 0) return finish(false);
@@ -247,7 +255,7 @@
         if (st.intro <= 0) nextStep();
       }
 
-      if (st.reading > 0) {
+      if (!st.holding && st.reading > 0) {
         st.reading -= rawDt;
         readBar.set(st.reading / st.readingTotal);
         if (st.reading <= 0) endReading();
@@ -268,9 +276,9 @@
     });
 
     var offKeys = U.on(document, 'keydown', function (evt) {
-      if (evt.code === 'Space' && st.reading > 0) {
+      if ((evt.code === 'Space' || evt.code === 'Enter') && st.frozen) {
         evt.preventDefault();
-        st.reading = 0.01;
+        endReading();
       } else if (evt.key === 'Escape') {
         finish(false, true);
       }

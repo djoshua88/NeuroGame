@@ -108,6 +108,14 @@ discriminations stick.
 fixed, and Lesion Lock tightens its timer as your streak grows — staying hot has to
 cost something.
 
+**The explanation is never on a clock.** Every mode used to dismiss it by
+itself after 1.5–3.6 seconds, which is nowhere near enough to read one — the
+fact, the rest of the row, and a line per wrong option — and there was nothing
+to press. Wrong answers and timeouts now hold until you continue, in all three
+timed modes; only a correct answer auto-advances, and even that is scaled by
+the reading pace. The smoke test asserts it: answer wrong, wait six and a half
+seconds, and the explanation must still be there with a working control.
+
 **Elaborative feedback.** The first cut restated the key and called it an
 explanation, which taught nothing — playtest feedback was that the questions and
 explanations were confusing, and it was right. Every item now carries the fact in

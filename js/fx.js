@@ -84,6 +84,18 @@
   };
 
   Stage.prototype.step = function (rawDt) {
+    /* Re-measure whenever the box differs from what the backing store was
+       sized for. The window-resize listener is not enough: the question panel
+       below the stage changes height on every question - a one-line lookup
+       against a four-line vignette, and again when an explanation opens - and
+       until this was here the canvas kept its old backing size and CSS
+       squashed the whole playfield vertically. Descending cases came out
+       compressed and their text with them. */
+    var rect = this.canvas.getBoundingClientRect();
+    if (Math.round(rect.width) !== this.w || Math.round(rect.height) !== this.h) {
+      this.resize();
+    }
+
     var dt = rawDt * this.timeScale;
     this.time += dt;
     this.shake = Math.max(0, this.shake - rawDt * this.shakeDecay * Math.max(1, this.shake));

@@ -125,18 +125,42 @@
     };
   };
 
-  /* Countdown ribbon shown while a revealed answer is on screen. */
-  H.readBar = function () {
+  /* The bar under the stage while an explanation is up.
+
+     It used to be a countdown that dismissed the explanation by itself after
+     1.5-3.4 seconds. That is nowhere near long enough to read a full one - the
+     fact, the rest of the row, and a line per wrong option - and it flatly
+     contradicts the rule the rest of the game is built on: time pressure
+     belongs on recall, never on reading why you were wrong.
+
+     So it now carries a real button, and `hold` means it waits for you
+     indefinitely. Only a *correct* answer gets an auto-advance, because there
+     you already knew it and the arcade flow is worth more than the prose. */
+  H.readBar = function (onContinue) {
     var wrap = U.el('div', 'readbar');
+    var track = U.el('div', 'readbar-track');
     var fill = U.el('div', 'readbar-fill');
-    var hint = U.el('div', 'readbar-hint', 'SPACE to continue');
-    wrap.appendChild(fill);
-    wrap.appendChild(hint);
+    track.appendChild(fill);
+    var btn = U.el('button', 'btn btn-primary btn-sm readbar-btn', 'Continue  (space)');
+    btn.type = 'button';
+    if (onContinue) {
+      btn.addEventListener('click', function (evt) {
+        evt.preventDefault();
+        onContinue();
+      });
+    }
+    wrap.appendChild(track);
+    wrap.appendChild(btn);
     wrap.set = function (frac) {
       fill.style.width = U.clamp(1 - frac, 0, 1) * 100 + '%';
     };
-    wrap.setHint = function (text) {
-      hint.textContent = text;
+    /* hold = nothing is counting down, so the track goes away entirely and
+       the control is just the button. */
+    wrap.show = function (hold) {
+      wrap.hidden = false;
+      wrap.classList.toggle('is-hold', !!hold);
+      fill.style.width = '0%';
+      btn.textContent = hold ? 'Continue  (space)' : 'Next  (space)';
     };
     return wrap;
   };

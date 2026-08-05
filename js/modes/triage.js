@@ -28,14 +28,17 @@
   var SPAWN_GAP = 1.7; // seconds between arrivals
   var WAVE_EVERY = 6; // stabilisations per wave
   var CODE_NEURO_TIME = 7;
-  var READ_MS = { right: 1500, wrong: 3400 };
+  /* How long a *correct* answer's explanation stays up before the run moves
+     on by itself, scaled by the reading pace. Wrong answers and timeouts do
+     not auto-advance at all - see H.readBar. */
+  var READ_RIGHT_MS = 2600;
   // A queued case drifts no further than this fraction of the way down, so it
   // can never reach the crash line before you have been able to read it.
   var HOLD_FRACTION = 0.5;
   var HOLD_SECONDS = 16; // how long an unfocused case takes to reach the hold
 
   var POD_W = 268;
-  var POD_H = 88;
+  var POD_H = 96;
 
   function Pod(prepared, lane, seq) {
     this.p = prepared;
@@ -88,7 +91,9 @@
     hudBar.appendChild(quitBtn);
 
     var banner = NG.hud.banner(overlay);
-    var readBar = NG.hud.readBar();
+    var readBar = NG.hud.readBar(function () {
+      endReading();
+    });
     readBar.hidden = true;
     overlay.appendChild(readBar);
 
@@ -120,6 +125,7 @@
       frozen: false,
       reading: 0,
       readingTotal: 0,
+      holding: false,
       spawnIn: 0.35,
       over: false,
       startedAt: performance.now(),
@@ -266,23 +272,25 @@
       }
 
       panel.reveal(index);
-      beginReading(correct ? READ_MS.right : READ_MS.wrong);
+      beginReading(correct ? READ_RIGHT_MS * NG.pace.get().mult : null);
       pod.answered = true;
       pod.correct = correct;
       refreshHud();
     }
 
+    /* ms = null holds the explanation until the player continues. */
     function beginReading(ms) {
       st.frozen = true;
-      st.reading = ms / 1000;
-      st.readingTotal = ms / 1000;
-      readBar.hidden = false;
-      readBar.set(0);
-      readBar.setHint('SPACE to continue');
+      st.holding = ms == null;
+      st.reading = st.holding ? 0 : ms / 1000;
+      st.readingTotal = st.reading;
+      readBar.show(st.holding);
     }
 
     function endReading() {
+      if (!st.frozen) return;
       st.frozen = false;
+      st.holding = false;
       st.reading = 0;
       readBar.hidden = true;
       var pod = st.focus;
@@ -325,7 +333,7 @@
         pod.answered = true;
         st.focus = null;
         panel.timeoutReveal();
-        beginReading(READ_MS.wrong);
+        beginReading(null);
       }
     }
 
@@ -393,7 +401,7 @@
         refreshHud();
       }
 
-      if (st.reading > 0) {
+      if (!st.holding && st.reading > 0) {
         st.reading -= rawDt;
         readBar.set(st.reading / st.readingTotal);
         if (st.reading <= 0) endReading();
@@ -506,7 +514,7 @@
         if (pod.flash > 0) color = FX.PALETTE.bad;
 
         ctx.save();
-        ctx.globalAlpha = focused ? 1 : 0.5;
+        ctx.globalAlpha = focused ? 1 : 0.82;
 
         if (focused && urgency > 0.6) {
           // A halo that tightens as the case approaches the line.
@@ -551,19 +559,25 @@
           ctx.fillText('WAITING', x + w / 2 - pad, y - h / 2 + 10);
         }
 
-        // A two-line preview of the case, so the pod is the case, not a token.
+        /* A two-line preview of the case, so the pod is the case and not a
+           token. Both lines are set identically: an earlier version dimmed the
+           second one, which over a scanline overlay read as a rendering fault
+           rather than as hierarchy. */
         ctx.textAlign = 'left';
-        var previewFont = '600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        var previewFont = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.font = previewFont;
         var label = pod.p.lead || pod.p.stem;
         var lines = FX.wrap(ctx, label, w - pad * 2, previewFont);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(lines[0] || '', left, y - h / 2 + 28);
+        // A little bloom under the type, so it survives the scanlines.
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 4;
+        ctx.fillText(lines[0] || '', left, y - h / 2 + 29);
         if (lines[1]) {
-          ctx.fillStyle = 'rgba(209,247,224,0.72)';
           var second = lines[2] ? lines[1].replace(/\s+\S*$/, '') + '…' : lines[1];
-          ctx.fillText(second, left, y - h / 2 + 44);
+          ctx.fillText(second, left, y - h / 2 + 47);
         }
+        ctx.shadowBlur = 0;
 
         // vitals bar
         var barW = w - pad * 2;
@@ -579,10 +593,10 @@
     // ---- input -------------------------------------------------------
     var offKeys = U.on(document, 'keydown', function (evt) {
       if (st.over) return;
-      if (evt.code === 'Space') {
+      if (evt.code === 'Space' || evt.code === 'Enter') {
         evt.preventDefault();
-        if (st.reading > 0) endReading();
-        else triggerCodeNeuro();
+        if (st.frozen) endReading();
+        else if (evt.code === 'Space') triggerCodeNeuro();
       } else if (evt.key === 'Escape') {
         finish(false, true);
       }

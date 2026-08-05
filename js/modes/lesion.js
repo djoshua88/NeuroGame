@@ -14,8 +14,10 @@
 
   var RUN_LENGTH = 20;
   var MISSES_ALLOWED = 3;
-  var REVEAL_RIGHT = 1500;
-  var REVEAL_WRONG = 3600;
+  /* A correct lock moves on by itself, scaled by reading pace. A wrong site or
+     a timeout holds until the player continues: that verdict names the region
+     it actually localises to, which is the entire point of the mode. */
+  var REVEAL_RIGHT = 2400;
 
   function start(host, opts) {
     var o = opts || {};
@@ -102,6 +104,15 @@
       return NG.pace.budgetMs(prepared, streakSqueeze, 5);
     }
 
+    /* Leave the verdict. Reached from the auto-advance after a correct lock,
+       from SPACE, and from the Continue button on a held verdict. */
+    function advance() {
+      if (st.phase !== 'revealing') return;
+      st.revealIn = 0;
+      if (st.misses >= MISSES_ALLOWED) finish(false);
+      else nextCase();
+    }
+
     function nextCase() {
       if (st.index >= RUN_LENGTH) {
         finish(true);
@@ -163,7 +174,7 @@
           FX.float(stage, target.x, target.y - 64, 'PERFECT LOCK', FX.PALETTE.accent, 15, 42);
         }
         stage.kick(0.4);
-        st.revealIn = REVEAL_RIGHT / 1000;
+        st.revealIn = (REVEAL_RIGHT * NG.pace.get().mult) / 1000;
       } else {
         st.streak = 0;
         st.misses++;
@@ -174,12 +185,15 @@
         }
         FX.ring(stage, target.x, target.y, FX.PALETTE.warn, 170, 0.9, 3);
         stage.kick(0.9);
-        st.revealIn = REVEAL_WRONG / 1000;
+        st.revealIn = null;
       }
 
+      // Out of lives: hold, so the last verdict can actually be read. Decided
+      // *before* the verdict renders, because that is what puts the Continue
+      // button on it.
+      if (st.misses >= MISSES_ALLOWED) st.revealIn = null;
       showVerdict(correct, nodeId);
       refreshHud();
-      if (st.misses >= MISSES_ALLOWED) st.revealIn = Math.max(st.revealIn, 2.4);
     }
 
     function showVerdict(correct, nodeId) {
@@ -196,6 +210,15 @@
         verdict.appendChild(target);
       }
       NG.explain(verdict, st.current);
+      if (st.revealIn == null) {
+        var go = U.el('button', 'btn btn-primary btn-sm lesion-continue', 'Continue  (space)');
+        go.type = 'button';
+        go.addEventListener('click', function (evt) {
+          evt.preventDefault();
+          advance();
+        });
+        verdict.appendChild(go);
+      }
       verdict.hidden = false;
     }
 
@@ -218,12 +241,11 @@
           }, 240);
         }
         if (st.timer <= 0) lock(null);
-      } else if (st.phase === 'revealing') {
+      } else if (st.phase === 'revealing' && st.revealIn != null) {
+        // null holds the verdict until the player continues; the map keeps
+        // drawing underneath either way, so this must not skip the frame.
         st.revealIn -= rawDt;
-        if (st.revealIn <= 0) {
-          if (st.misses >= MISSES_ALLOWED) finish(false);
-          else nextCase();
-        }
+        if (st.revealIn <= 0) advance();
       }
 
       var revealing = st.phase === 'revealing' && st.current;
@@ -272,7 +294,7 @@
       if (evt.key === 'Escape') finish(false, true);
       if (evt.code === 'Space' && st.phase === 'revealing') {
         evt.preventDefault();
-        st.revealIn = 0.01;
+        advance();
       }
     });
     quitBtn.addEventListener('click', function () {

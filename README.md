@@ -32,7 +32,7 @@ Progress is saved in your browser's local storage. Nothing is uploaded anywhere.
 | **Code Neuro** | Emergency management sequences | Eight deteriorating patients drawn from the guide's emergency chapters. Vitals fall in real time, wrong answers cost more than time, and the crisis only recedes when the management is right. |
 | **Daily Rounds** | Long-term retention | The spaced-repetition queue, interleaved across chapters. No timer, no lives. Anything you miss comes back before the session ends. |
 
-![Lesion Lock: click the site on the 17-region neuraxis](docs/media/lesion-lock.png)
+![Lesion Lock: a wrong site, held open until you continue, with the region it really localises to](docs/media/lesion-lock.png)
 
 ![Triage Rush: cases descend toward the crash line](docs/media/triage-rush.png)
 
@@ -46,15 +46,17 @@ the descent that can actually kill you starts when a case becomes the one you ar
 being shown. Waves get harder by stacking more cases at once, never by making a
 case unreadable.
 
-**The clock stops whenever an explanation is on screen** — descent, boss vitals,
-everything. That includes running out of time, which is the moment you most need
-the answer. Time pressure belongs on recall, not on reading why you were wrong; a
-game that charges you for the explanation teaches you to skip it.
+**Nothing takes the explanation away from you.** The clock stops whenever one is
+on screen — descent, boss vitals, everything — and if you got it wrong or ran out
+of time it stays up until you press **Continue**, however long that takes. Only a
+*correct* answer moves on by itself, after a beat, because there you already knew
+it. Time pressure belongs on recall, not on reading why you were wrong; a game
+that charges you for the explanation teaches you to skip it.
 
 Set **Reading pace** on the ward — Relaxed, Standard or Brisk — to scale every
 window at once. Measured end to end in a real browser, a Standard question stays
-answerable for about 5–13 seconds depending on its length; Relaxed is half again
-as long.
+*answerable* for roughly 9–11 seconds on a typical item, floored at five and
+stretching past twenty for a full case vignette; Relaxed is half again as long.
 
 ## Choosing what you get drilled on
 
