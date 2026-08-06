@@ -124,6 +124,12 @@
       st.current = prepared;
       st.seenDays[prepared.day] = true;
       st.phase = 'asking';
+      /* Every finding is asked from the same angle. Whatever the last verdict
+         turned the model to, or wherever the player dragged it, it eases back
+         before the next one appears - otherwise two runs of the same item are
+         not the same question. */
+      NX.spin(false);
+      NX.home();
       st.chosen = null;
       st.budget = budgetFor(prepared);
       st.timer = st.budget / 1000;
@@ -185,6 +191,9 @@
         stage.kick(0.9);
       }
 
+      /* Nothing left to click, so the model turns and tucks itself into
+         whatever the explanation leaves it, showing the site it is naming. */
+      NX.spin(true);
       showVerdict(correct, nodeId);
       refreshHud();
     }
@@ -211,6 +220,25 @@
       });
       verdict.appendChild(go);
       verdict.hidden = false;
+
+      /* Measure rather than assume. A complete explanation is as tall as its
+         longest wrong-option line, so the room left over differs by item and
+         by viewport - the model has to be told, not given a constant that
+         happens to be right once.
+
+         Which way it gets out of the way depends on the shape of what is
+         left. On a wide screen the panel is pinned to one side and the model
+         keeps its full height beside it; on a narrow one it spans the width
+         and the model takes the strip above. Fitting the whole neuraxis into
+         that strip on a desktop is what the first version did, and it turned
+         the reveal into a thumbnail. */
+      var vr = verdict.getBoundingClientRect();
+      var cr = canvas.getBoundingClientRect();
+      if (!cr.width || !cr.height) return;
+      var freeW = (vr.left - cr.left - 16) / cr.width;
+      var freeH = (vr.top - cr.top - 14) / cr.height;
+      if (freeW >= 0.34) NX.frame({ x: 0, y: 0, w: freeW, h: 1 });
+      else NX.frame({ x: 0, y: 0, w: 1, h: freeH });
     }
 
     // ---- loop --------------------------------------------------------
@@ -238,11 +266,12 @@
       var revealing = st.phase === 'revealing' && st.current;
       var missed = revealing && st.chosen !== st.current.node;
       NX.draw(ctx, stage, layout, {
+        dt: rawDt,
         hover: st.phase === 'asking' ? st.hover : null,
         correct: revealing && !missed ? st.current.node : null,
         wrong: missed && st.chosen ? st.chosen : null,
         reveal: missed ? st.current.node : null,
-        showLabels: true
+        showLabels: revealing ? 'hot' : true
       });
     });
 
@@ -252,13 +281,32 @@
       return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
     }
 
+    /* Pointer: a press that moves is an orbit, a press that does not is a
+       lock. The answer therefore commits on release rather than on press,
+       because until you let go the machine cannot know which one you meant. */
+    var drag = null;
+    var DRAG_SLOP = 5;
+
     var offMove = U.on(canvas, 'pointermove', function (evt) {
       var p = pointAt(evt);
+      if (drag) {
+        var dx = p.x - drag.x;
+        var dy = p.y - drag.y;
+        if (!drag.moved && Math.abs(dx) + Math.abs(dy) > DRAG_SLOP) drag.moved = true;
+        if (drag.moved) {
+          NX.orbit(dx, dy);
+          drag.x = p.x;
+          drag.y = p.y;
+          st.hover = null;
+          canvas.style.cursor = 'grabbing';
+        }
+        return;
+      }
       var node = NX.hitTest(layout, p.x, p.y);
       var id = node ? node.id : null;
       if (id !== st.hover) {
         st.hover = id;
-        canvas.style.cursor = id ? 'pointer' : 'default';
+        canvas.style.cursor = id ? 'pointer' : 'grab';
       }
     });
 
@@ -266,11 +314,25 @@
       evt.preventDefault();
       A.unlock();
       var p = pointAt(evt);
+      drag = { x: p.x, y: p.y, startX: p.x, startY: p.y, moved: false };
+      if (canvas.setPointerCapture) canvas.setPointerCapture(evt.pointerId);
+    });
+
+    var offUp = U.on(canvas, 'pointerup', function (evt) {
+      var wasDrag = drag && drag.moved;
+      drag = null;
+      canvas.style.cursor = 'grab';
+      if (wasDrag) return;
+      var p = pointAt(evt);
       var node = NX.hitTest(layout, p.x, p.y);
       if (node) {
         A.select();
         lock(node.id);
       }
+    });
+
+    var offCancel = U.on(canvas, 'pointercancel', function () {
+      drag = null;
     });
 
     var offLeave = U.on(canvas, 'pointerleave', function () {
@@ -323,6 +385,8 @@
     function cleanup() {
       offMove();
       offDown();
+      offUp();
+      offCancel();
       offLeave();
       offKeys();
       stage.destroy();

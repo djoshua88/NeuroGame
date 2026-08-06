@@ -603,10 +603,14 @@ for (let i = 0; i < 6; i++) {
     const rect = canvas.getBoundingClientRect();
     // The mode keeps its layout private; recompute it the same way.
     const stage = { w: rect.width, h: rect.height };
+    /* The map is a 3D model now, so a site's screen position depends on the
+       camera. Ask the module where it currently is rather than re-deriving it
+       from coordinates it no longer has. */
     const L = window.NG.neuraxis.layout(stage);
     const target = window.__ngLesionTarget;
     const node = window.NG.neuraxis.byId(target) || window.NG.neuraxis.NODES[0];
-    return { x: rect.left + L.x(node.x), y: rect.top + L.y(node.y), node: node.id };
+    const at = window.NG.neuraxis.center(L, node.id);
+    return { x: rect.left + at.x, y: rect.top + at.y, node: node.id };
   });
   if (!point) break;
   await page.mouse.click(point.x, point.y);
@@ -617,6 +621,105 @@ for (let i = 0; i < 6; i++) {
   if (await page.locator('.page-results').count()) break;
 }
 log('lesion: clicked ' + lesionLocks + ' times');
+
+/* The map is three-dimensional, and the two rules that keep that from making
+   the game unfair are worth a guard: it must be perfectly still while you are
+   aiming, and it must turn once there is nothing left to click. */
+async function siteAt(page, id) {
+  return page.evaluate((which) => {
+    const c = document.querySelector('.stage-canvas');
+    if (!c) return null;
+    const r = c.getBoundingClientRect();
+    const L = window.NG.neuraxis.layout({ w: r.width, h: r.height });
+    return window.NG.neuraxis.center(L, which);
+  }, id);
+}
+if (await page.locator('.mode-lesion').count()) {
+  const phase = await page.evaluate(() => !!document.querySelector('.lesion-verdict:not([hidden])'));
+  if (!phase) {
+    const a = await siteAt(page, 'cerebellum');
+    await page.waitForTimeout(900);
+    const b = await siteAt(page, 'cerebellum');
+    const still = a && b && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5;
+    if (!still) problems.push('neuraxis moved while a finding was still answerable');
+    log('neuraxis still while aiming: ' + still);
+
+    /* Every site has to be named while you are aiming, and named inside the
+       canvas. You cannot pick "internal capsule" if the game never says which
+       sphere that is, and a name that ran off the top edge says nothing at
+       all - which is what the first placement did to it. */
+    const labels = await page.evaluate(() => {
+      const c = document.querySelector('.stage-canvas');
+      const r = c.getBoundingClientRect();
+      const NX = window.NG.neuraxis;
+      NX.layout({ w: r.width, h: r.height });
+      const laid = NX.lastLabels || [];
+      return {
+        n: laid.length,
+        sites: NX.NODES.length,
+        off: laid
+          .filter((it) => it.box.x < -1 || it.box.y < -1 ||
+            it.box.x + it.box.w > r.width + 1 || it.box.y + it.box.h > r.height + 1)
+          .map((it) => it.job.text)
+      };
+    });
+    if (labels.n !== labels.sites) {
+      problems.push(`neuraxis named ${labels.n} of ${labels.sites} sites while aiming`);
+    }
+    if (labels.off.length) {
+      problems.push('neuraxis label off the canvas: ' + labels.off.join(', '));
+    }
+    log(`neuraxis labels: ${labels.n}/${labels.sites} named, ${labels.off.length} off-canvas`);
+
+    /* The reveal has to show you the site it is naming. Lock one in, then
+       check nothing ended up behind the explanation - the first version
+       raised the model by a fixed fraction and left six of the seventeen,
+       the whole peripheral chain among them, hidden under the panel. */
+    const at = await siteAt(page, 'frontal');
+    if (at) {
+      const rect = await page.evaluate(() => {
+        const r = document.querySelector('.stage-canvas').getBoundingClientRect();
+        return { left: r.left, top: r.top };
+      });
+      await page.mouse.click(rect.left + at.x, rect.top + at.y);
+      await page.waitForTimeout(1500);
+      const reveal = await page.evaluate(() => {
+        const c = document.querySelector('.stage-canvas');
+        const v = document.querySelector('.lesion-verdict');
+        if (!c || !v || v.hidden) return null;
+        const cr = c.getBoundingClientRect();
+        const vr = v.getBoundingClientRect();
+        const NX = window.NG.neuraxis;
+        const L = NX.layout({ w: cr.width, h: cr.height });
+        const hidden = NX.NODES.filter((n) => {
+          const s = L.sites[n.id];
+          const px = cr.left + s.x;
+          const py = cr.top + s.y;
+          return px > vr.left && px < vr.right && py > vr.top && py < vr.bottom;
+        });
+        return { hidden: hidden.map((n) => n.id), total: NX.NODES.length, wide: cr.width >= 1060 };
+      });
+      if (reveal) {
+        /* Only where the layout puts the explanation beside the model. On a
+           phone a complete explanation is the whole screen and the map gives
+           way to it, which is the right trade - the panel names both sites in
+           words. */
+        if (reveal.wide && reveal.hidden.length) {
+          problems.push(
+            `verdict panel hid ${reveal.hidden.length} of ${reveal.total} sites: ` +
+              reveal.hidden.join(', ')
+          );
+        }
+        log(
+          `verdict: ${reveal.hidden.length}/${reveal.total} sites behind the panel` +
+            (reveal.wide ? '' : ' (narrow layout, not asserted)')
+        );
+      }
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(320);
+    }
+  }
+}
 const lesionPainted = await page.evaluate(() => {
   const c = document.querySelector('.stage-canvas');
   if (!c) return false;

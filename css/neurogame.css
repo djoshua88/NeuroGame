@@ -1398,6 +1398,23 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 0 24px var(--cyan-glow), 0 18px 40px rgba(0, 0, 0, 0.8);
 }
 
+/* Wide enough for both: the explanation takes the right, the neuraxis keeps
+   its full height on the left. Centred, it would sit on top of the model and
+   force the reveal to shrink into the strip above it. The mode measures this
+   panel rather than assuming it, so the two stay in step. */
+@media (min-width: 1060px) {
+  .lesion-verdict {
+    left: auto;
+    right: 16px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    width: min(58%, 720px);
+    max-height: calc(100% - 28px);
+    overflow-y: auto;
+  }
+}
+
 /* ------------------------------------------------------------ rounds mode */
 
 .rounds-body { overflow: auto; display: flex; padding: 22px 0; }

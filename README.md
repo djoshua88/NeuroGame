@@ -28,11 +28,37 @@ Progress is saved in your browser's local storage. Nothing is uploaded anywhere.
 | Mode | What it trains | Shape |
 | --- | --- | --- |
 | **Triage Rush** | Fast retrieval under pressure | Cases queue up and the one at the front is on the clock; answer with keys `1`–`4`. Waves stack more cases at once, combos multiply, and a full adrenaline meter buys seven seconds of slow motion. Three lives. |
-| **Lesion Lock** | Localisation, the guide's core method | A finding appears; click the site on a 17-region neuraxis before the timer drains. Locking in under two seconds pays a bonus. |
+| **Lesion Lock** | Localisation, the guide's core method | A finding appears; click the site on a 3D neuraxis of 17 regions before the timer drains. Locking in under two seconds pays a bonus. |
 | **Code Neuro** | Emergency management sequences | Eight deteriorating patients drawn from the guide's emergency chapters. Vitals fall in real time, wrong answers cost more than time, and the crisis only recedes when the management is right. |
 | **Daily Rounds** | Long-term retention | The spaced-repetition queue, interleaved across chapters. No timer, no lives. Anything you miss comes back before the session ends. |
 
-![Lesion Lock: a wrong site, held open until you continue, with the region it really localises to](docs/media/lesion-lock.png)
+![Lesion Lock at the verdict: the 3D neuraxis at full size on the left with the wrong site in red and the real one lit amber, the complete explanation beside it](docs/media/lesion-lock.png)
+
+**The neuraxis is a 3D model**, drawn as a wireframe on the same canvas as
+everything else — no renderer library, so the game is still one file with no
+dependencies. The wireframe is the point rather than the style: basal ganglia,
+internal capsule and thalamus are *inside* the brain, and a shaded solid would
+hide them. Through a wireframe they are simply deep, which is the truth.
+
+Two rules keep the third dimension from making the game harder in ways that
+have nothing to do with neurology. **It is dead still while you are aiming** —
+a moving target is a dexterity test — and only turns during the verdict, when
+there is nothing left to click. And **every finding is asked from the same
+angle**: drag to look around all you like, and it cuts back home before the
+next one appears, rather than easing, so that no part of the return happens
+with the question timer already running.
+
+All seventeen sites are named, in a column down each side joined to the model
+by leader lines — the anatomical-plate answer to crowding. Letting each name
+find a free gap near its own site was the first attempt and it quietly
+mislabelled the drawing: measured, eight of the seventeen ended up closer to
+some *other* site than to their own, so "Frontal" sat against the parietal
+disc. In columns that cannot happen.
+
+At the verdict the explanation takes one side and the model keeps its full
+height on the other, naming just the site you picked and the site it actually
+was. It gets there by measuring the panel, because a complete explanation is a
+different height for every item.
 
 ![Triage Rush: cases descend toward the crash line](docs/media/triage-rush.png)
 

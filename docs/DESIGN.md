@@ -252,6 +252,69 @@ thing in this game that genuinely is a health bar, so it gets to look like one:
 full width, under the HUD, named after the emergency, flashing under 25%. It is
 what makes the mode feel different before you answer a single question.
 
+**The neuraxis is three-dimensional.** It is a wireframe rendered by a few
+hundred lines of projection on the same 2D canvas as everything else, because
+adding a renderer library would cost the zero-install property that section 1
+says is the highest-leverage lever in the whole table.
+
+The wireframe is structural rather than stylistic. A third of the sites a
+neurologist localises to — basal ganglia, internal capsule, thalamus — are
+inside the brain. The flat version had to cheat and paint them on top; a shaded
+solid would hide them entirely. Through a wireframe they are simply deep.
+
+Three things stop the extra dimension from testing dexterity instead of
+neurology:
+
+- **It does not move while you are aiming.** The model turns only during a
+  verdict, when there is nothing left to click.
+- **Every finding is asked from the same angle.** Drag to look around freely;
+  the view snaps home before the next one appears, so two runs of the same item
+  are the same question. The snap is deliberately a cut rather than an ease:
+  easing looked better and was quietly unfair, because it took the best part of
+  a second with the question timer already running, and for that second the
+  targets were sliding. The smoke test asserts that nothing moves while a
+  finding is answerable, and it caught exactly that.
+- **All seventeen sites stay named.** Dropping a colliding label is not an
+  option — you cannot pick "internal capsule" if the game never says which
+  sphere that is.
+
+The naming took two goes. The first let each label search outward from its own
+site and take the first free gap, with a leader back when it had to travel.
+That is the obvious algorithm and it was measurably wrong: instrumenting the
+placement showed **eight of the seventeen ended up closer to a different site
+than to their own**, so the drawing confidently mislabelled itself — "Frontal"
+against the parietal disc, "Pons" against the cerebellum. A leader line does
+not undo that, because the eye reads proximity before it follows a line.
+
+So the labels stopped competing for gaps in the model. They go in a column down
+each side, clear of the anatomy, ordered by height, joined by leaders — the way
+an anatomical plate has always done it. Ambiguity is then impossible by
+construction, and it costs nothing, because the stage is a wide frame around a
+narrow column of anatomy and those gutters were empty canvas. Below about
+1060px there is no gutter to use, so the outward search stays as the fallback.
+
+The same measurement pass found the discs themselves overlapping in seven
+pairs — the deep trio was a single unreadable blob. They are spread and shrunk
+until nothing overlaps. That is a schematic taking priority over anatomy, and
+the ordering (ganglia anterior, capsule between, thalamus posterior) is what
+carries the truth instead.
+
+**The reveal has to show you the site it is naming**, which is harder than it
+sounds because a complete explanation is tall — measured, about two thirds of
+the stage. The first attempt raised the model by a fixed twelve percent and
+left six of the seventeen sites, the whole peripheral chain among them, behind
+the panel: the verdict announced a region you could not see lit. No amount of
+translation fixes that, so the model is now told what room it has. Above
+1060px the explanation takes one side and the model keeps its full height on
+the other, naming only the site you picked and the site it was; narrower, the
+model takes the strip above the panel. On a phone the explanation is the whole
+screen and the map gives way to it entirely — the right trade, since the panel
+names both sites in words and reading beats a thumbnail.
+
+The smoke test asserts all of it: nothing moves while a finding is answerable,
+every site is named, no label leaves the canvas, and no site hides behind the
+explanation.
+
 ---
 
 ## 5. Known limitations
