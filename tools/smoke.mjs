@@ -784,6 +784,94 @@ log('rounds: answered ' + roundsAnswered);
 if (roundsAnswered < 5) problems.push('rounds answered too few: ' + roundsAnswered);
 await shot(page, 'rounds');
 
+/* ---- rewards ---------------------------------------------------------
+
+   The whole point of the reward rework is that it pays for retention work
+   rather than for speed, which is an ordering between cases rather than a
+   number. Assert the ordering directly against known card states - a real run
+   will not reliably serve a leech, and "it did not crash" would not have
+   caught the old score-derived model either. */
+const rewards = await page.evaluate(() => {
+  const NG = window.NG;
+  const today = NG.srs.nowDays();
+  const p = NG.store.get();
+  const items = NG.data.items;
+  const seen = {};
+
+  function price(item, card, correct, elapsed) {
+    p.cards[item.id] = card;
+    const paid = NG.reward.answer(item, correct, elapsed, 10000);
+    return { xp: paid.xp, tags: paid.tags };
+  }
+  const fresh = (over, lapse, wrong) => ({
+    n: 3, ef: 2.5, ivl: 10, due: today - over, seen: 4,
+    right: 4 - wrong, wrong: wrong, lapse: lapse, last: today - 10
+  });
+
+  // distinct items so no test contaminates the next
+  const easy = price(items[0], { ...fresh(-6, 0, 0) }, true, 1000); // not due, fast
+  const due = price(items[1], fresh(0, 0, 0), true, 5000);
+  const stale = price(items[2], fresh(14, 0, 0), true, 5000);
+  const back = price(items[3], fresh(0, 2, 3), true, 5000);
+  const leech = price(items[4], fresh(0, 6, 7), true, 5000);
+  const miss = price(items[5], fresh(0, 0, 0), false, 5000);
+  const slow = price(items[6], fresh(0, 0, 0), true, 9800);
+
+  /* Flush, so the persistence check downstream covers what the reward path
+     wrote as well as what the modes did - the store batches writes, and
+     leaving these in memory made the reload look like data loss. */
+  NG.store.save(true);
+
+  return {
+    easy: easy.xp, due: due.xp, stale: stale.xp, back: back.xp,
+    leech: leech.xp, miss: miss.xp, slow: slow.xp,
+    tags: {
+      due: due.tags.join('+'), back: back.tags.join('+'), leech: leech.tags.join('+')
+    },
+    goal: p.goal,
+    counters: { dueCleared: p.stats.dueCleared, leechesBroken: p.stats.leechesBroken }
+  };
+});
+log(
+  `reward xp: easy ${rewards.easy}, due ${rewards.due}, 14d-overdue ${rewards.stale}, ` +
+    `recovered ${rewards.back}, leech ${rewards.leech}, wrong ${rewards.miss}`
+);
+if (!(rewards.leech > rewards.back && rewards.back > rewards.stale &&
+      rewards.stale > rewards.due && rewards.due > rewards.easy)) {
+  problems.push(
+    'reward ordering broken - harder retention work must pay more than an easy fast answer: ' +
+      JSON.stringify(rewards)
+  );
+}
+/* Speed must stay a garnish. A fast answer on an easy card beating a slow one
+   on a due card is the exact failure the old model had. */
+if (rewards.easy >= rewards.slow) {
+  problems.push(`speed outweighs retention: fast-easy ${rewards.easy} >= slow-due ${rewards.slow}`);
+}
+if (rewards.miss < 1) problems.push('a wrong answer that was read earns nothing');
+if (!/LEECH BROKEN/.test(rewards.tags.leech)) {
+  problems.push('breaking a leech is not labelled: ' + rewards.tags.leech);
+}
+if (!rewards.counters.dueCleared || !rewards.counters.leechesBroken) {
+  problems.push('reward counters not recorded: ' + JSON.stringify(rewards.counters));
+}
+if (!rewards.goal || !rewards.goal.target) problems.push('no daily objective was set');
+else log(`daily objective: ${rewards.goal.done}/${rewards.goal.target}`);
+
+const commends = await page.evaluate(() => {
+  const rows = window.NG.commend.all();
+  return {
+    n: rows.length,
+    named: rows.every((r) => r.name && r.what),
+    progressed: rows.filter((r) => r.progress > 0).length,
+    sane: rows.every((r) => r.progress >= 0 && r.progress <= 1)
+  };
+});
+if (!commends.n || !commends.named || !commends.sane) {
+  problems.push('commendations malformed: ' + JSON.stringify(commends));
+}
+log(`commendations: ${commends.n} defined, ${commends.progressed} started`);
+
 // ---- persistence ----------------------------------------------------
 const persisted = await page.evaluate(() => {
   const p = window.NG.store.get();

@@ -273,6 +273,47 @@ button { font: inherit; color: inherit; }
 }
 
 /* Rank readout: label over a big glowing value, the HUD's own idiom. */
+/* Today's objective, in the bar. Sized to sit beside the rank without
+   competing with it: the rank is where you are, this is what is left today. */
+.goalpip {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 2px 8px 2px 4px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.goalpip + .rankbox { margin-left: 0; }
+.goalpip-text { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.goalpip-label {
+  font-family: var(--legend);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--ink-dim);
+}
+.goalpip-count {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--amber);
+  line-height: 1;
+}
+.goalpip.is-done .goalpip-count { color: var(--green); }
+.goalpip-track {
+  width: 62px;
+  height: 3px;
+  border-radius: 2px;
+  background: #050f0d;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+.goalpip-fill { display: block; height: 100%; background: var(--amber); }
+.goalpip.is-done .goalpip-fill { background: var(--green); }
+.goalpip:hover .goalpip-count { color: var(--green); }
+
 .rankbox {
   margin-left: auto;
   display: flex;
@@ -589,6 +630,113 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------------------------------------------------------------- duestrip */
+
+/* ---------------------------------------------- today's objective + badges */
+
+.goal {
+  margin: 0 0 18px;
+  padding: 12px 18px 14px;
+  border-radius: 8px;
+  background: rgba(8, 18, 15, 0.85);
+  border: 2px solid var(--rule);
+}
+.goal.is-done { border-color: var(--green); box-shadow: 0 0 18px var(--green-glow); }
+.goal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.goal-kicker {
+  font-family: var(--legend);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--copper);
+}
+.goal-count { font-family: var(--mono); font-size: 13px; font-weight: 800; color: var(--amber); }
+.goal.is-done .goal-count { color: var(--green); }
+.goal-track {
+  height: 7px;
+  margin: 9px 0 7px;
+  border-radius: 2px;
+  background: #050f0d;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+.goal-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--copper), var(--amber));
+  box-shadow: 0 0 10px var(--amber-glow);
+  transition: width 0.3s ease;
+}
+.goal.is-done .goal-fill { background: linear-gradient(90deg, var(--copper), var(--green)); }
+.goal-sub { font-size: 11.5px; color: var(--ink-dim); }
+
+.commend { margin-top: 22px; }
+.commend-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.commend-title { font-size: 15px; letter-spacing: 0.04em; }
+.commend-count { font-family: var(--mono); font-size: 12px; color: var(--copper); }
+.commend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 10px;
+}
+.commend-card {
+  padding: 11px 13px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: rgba(6, 15, 12, 0.7);
+  opacity: 0.72;
+}
+.commend-card.is-earned {
+  opacity: 1;
+  border-color: var(--amber);
+  background: rgba(24, 17, 6, 0.6);
+  box-shadow: 0 0 14px rgba(255, 179, 38, 0.16);
+}
+.commend-name {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.commend-card.is-earned .commend-name { color: var(--amber); }
+.commend-what { font-size: 11px; line-height: 1.45; color: var(--ink-dim); }
+.commend-track {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: #050f0d;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+.commend-fill { height: 100%; background: var(--copper); }
+.commend-on {
+  margin-top: 7px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--copper);
+}
+
+.promotion-commend { border-color: var(--amber); }
+
+/* What the last answer earned, in the mode that has no canvas to float it on. */
+.earned { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-right: auto; }
+.earned-xp {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--amber);
+  text-shadow: 0 0 10px var(--amber-glow);
+}
+.earned-tag {
+  font-family: var(--legend);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 3px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--copper);
+  color: var(--copper);
+}
 
 .duestrip {
   display: flex;
@@ -1440,8 +1588,11 @@ button { font: inherit; color: inherit; }
 }
 .rounds-footer {
   display: flex;
+  align-items: center;
   justify-content: center;
-  padding: 12px;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px clamp(12px, 2.4vw, 22px);
   border-top: 2px solid var(--rule);
   background: #050f0d;
   min-height: 60px;
@@ -1508,6 +1659,31 @@ button { font: inherit; color: inherit; }
   .mode-panel { max-height: 58vh; }
   .runrow { grid-template-columns: 1fr 70px 48px; }
   .runrow-n { display: none; }
+  /* Scrolling to reach option 4 inside a running clock is the worst thing a
+     narrow screen can do to this game, so the question gets the room. */
+  .mode-panel { max-height: 78vh; padding-top: 10px; padding-bottom: 12px; }
+  .qpanel-stem { margin-bottom: 10px; }
+  .qopt { padding-top: 8px; padding-bottom: 8px; }
+  /* The playfield yields to the question, but never all the way: the crash
+     line and the case tag on it are what make this a game rather than a quiz. */
+  .mode > .mode-stage { min-height: 74px; }
+
+  /* The heavy tail - roughly one item in twenty - set tighter, so the fourth
+     option is on screen rather than one scroll below it. */
+  .qpanel.is-dense .qpanel-stem { font-size: 13.5px; line-height: 1.42; margin-bottom: 8px; }
+  .qpanel.is-dense .qopt-text { font-size: 12.5px; line-height: 1.38; }
+  .qpanel.is-dense .qopt { padding-top: 6px; padding-bottom: 6px; }
+  .qpanel.is-dense .qpanel-options { gap: 6px; }
+  .qpanel.is-dense .qpanel-meta { margin-bottom: 5px; }
+
+  /* The rest of the room is taken from the HUD, not the playfield. Measured on
+     a 360x640 phone the gauges were 115px - more than the falling cases they
+     were reporting on. They stay legible, they just stop being furniture. */
+  .mode-hud { gap: 6px; padding: 6px 10px; }
+  .chip { padding: 3px 8px; min-width: 0; gap: 0; }
+  .chip-label { font-size: 8px; }
+  .btn-quit { padding: 4px 9px; font-size: 9px; }
+  .lives { gap: 4px; padding: 0 2px; }
   .pickbar { gap: 10px; }
   .pickbar-actions { margin-left: 0; width: 100%; }
   .pickbar-actions .btn { flex: 1; }
@@ -1708,9 +1884,17 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         bestTriage: 0,
         bestLesion: 0,
         bossesCleared: {},
-        fastest: null
+        fastest: null,
+        dueCleared: 0,
+        leechesBroken: 0,
+        sites: {}, // lesion site id -> times localised correctly
+        cleanBosses: 0,
+        perfectRuns: 0
       },
       streak: { count: 0, last: null, days: [] },
+      goal: { day: null, target: 0, done: 0, claimed: false },
+      earned: {}, // commendation id -> date stamp it was earned
+
       settings: { sound: true, motion: true, reduced: false, hardcore: false }
     };
   }
@@ -1814,6 +1998,48 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
     if (p.streak.days.length > 400) p.streak.days.shift();
     S.save();
     return p.streak;
+  };
+
+  /* ---- the daily objective --------------------------------------------
+
+     A streak that counts days you opened the app measures attendance. The
+     objective gives it something to be a streak *of*: a number of cards the
+     scheduler says are actually owed today, which is the only study target
+     that is neither arbitrary nor infinite. It is set once a day from the
+     queue and does not move when the queue does, so finishing is reachable
+     rather than receding. */
+  S.goal = function (dueToday) {
+    var p = S.load();
+    var today = U.todayStamp();
+    if (p.goal.day !== today) {
+      p.goal = {
+        day: today,
+        // Enough to matter, never more than a sitting; falls back to a plain
+        // study target on a day with nothing due.
+        target: U.clamp(Math.round(dueToday == null ? 15 : dueToday), 10, 40),
+        done: 0,
+        claimed: false
+      };
+      S.save();
+    }
+    return p.goal;
+  };
+
+  /* One answered card counts once, whatever mode it happened in. Returns the
+     goal if this answer completed it, so the caller can celebrate exactly
+     once. */
+  S.creditGoal = function () {
+    var p = S.load();
+    if (p.goal.day !== U.todayStamp()) return null;
+    if (p.goal.claimed) return null;
+    p.goal.done++;
+    if (p.goal.done >= p.goal.target) {
+      p.goal.claimed = true;
+      S.save(true);
+      return p.goal;
+    }
+    S.save();
+    return null;
   };
 
   // ---- run history -----------------------------------------------------
@@ -2073,9 +2299,20 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
   var CHARS_PER_SEC = 24;
   // Options get skimmed, not read word for word.
   var OPTION_WEIGHT = 0.65;
+  /* Seconds of overhead per line of wrapped text, on top of the characters.
+     Ending a line and finding the start of the next one costs a return sweep
+     and a re-fixation, and that cost is per *line*, not per character - which
+     is why counting characters alone silently penalises a narrow screen. The
+     same 130-character stem is one line on a desktop and five on a phone: same
+     characters, five times the sweeps. */
+  var LINE_COST = 0.2;
 
   var MIN_SECONDS = 5;
-  var MAX_SECONDS = 26;
+  /* The ceiling has to clear the worst real case rather than a round number: a
+     full vignette wrapped into a phone-width column is genuinely a lot of
+     reading, and capping it lower would reintroduce the bug on exactly the
+     questions that need the room most. */
+  var MAX_SECONDS = 34;
 
   P.MODES = [
     { id: 'relaxed', name: 'Relaxed', mult: 1.5, hint: 'Half again as long to read and think' },
@@ -2103,9 +2340,67 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
     return chars;
   };
 
+  /* How wide the question actually renders, and how wide a character is in it.
+
+     Measured off the live panel rather than guessed from the viewport, because
+     the thing that matters is the column the text ends up in - which depends on
+     the panel's padding, the option grid collapsing to one column, and the
+     clamped font size, not on the window. Re-measured whenever that column
+     changes width, so a rotation or a resize is picked up on the next
+     question. */
+  var METRIC_SAMPLE =
+    'abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ , . - / 0123456789';
+  var cache = null;
+
+  function widthOf(sel, fallback) {
+    var el = document.querySelector(sel);
+    var w = el ? el.clientWidth : 0;
+    return w > 20 ? w : fallback;
+  }
+
+  function metrics() {
+    // Before any panel exists, approximate the column one will get.
+    var guess = Math.min((window.innerWidth || 900) * 0.86, 900);
+    var stemW = widthOf('.qpanel-stem', guess);
+    var optW = widthOf('.qopt-text', stemW);
+    if (cache && Math.abs(cache.stemW - stemW) < 2 && Math.abs(cache.optW - optW) < 2) {
+      return cache;
+    }
+    var probe = document.querySelector('.qpanel-stem');
+    var ctx = (cache && cache.ctx) || document.createElement('canvas').getContext('2d');
+    if (probe) {
+      var cs = window.getComputedStyle(probe);
+      ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    }
+    var charW = ctx.measureText(METRIC_SAMPLE).width / METRIC_SAMPLE.length || 8;
+    cache = { stemW: stemW, optW: optW, charW: charW, ctx: ctx };
+    return cache;
+  }
+
+  /* Lines a string wraps to in a column of the given width. Words do not
+     split, so a line runs about 92% full on average. */
+  P.lines = function (text, width, charW) {
+    if (!text) return 0;
+    var perLine = Math.max(8, (width / charW) * 0.92);
+    return Math.max(1, Math.ceil(text.length / perLine));
+  };
+
+  /* Total wrapped lines the player has to sweep through for this question. */
+  P.lineCount = function (prepared) {
+    var m = metrics();
+    var lines = P.lines(prepared.stem, m.stemW, m.charW);
+    var opts = prepared.options || [];
+    for (var i = 0; i < opts.length; i++) {
+      lines += P.lines(opts[i], m.optW, m.charW);
+    }
+    return lines;
+  };
+
   /* Seconds this question deserves, before any mode-specific scaling. */
   P.readSeconds = function (prepared) {
-    return U.clamp(THINK_BASE + P.load(prepared) / CHARS_PER_SEC, MIN_SECONDS, MAX_SECONDS);
+    var seconds =
+      THINK_BASE + P.load(prepared) / CHARS_PER_SEC + P.lineCount(prepared) * LINE_COST;
+    return U.clamp(seconds, MIN_SECONDS, MAX_SECONDS);
   };
 
   /* The window a mode should actually give, in milliseconds.
@@ -2114,6 +2409,361 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
   P.budgetMs = function (prepared, scale, floor) {
     var seconds = P.readSeconds(prepared) * P.get().mult * (scale == null ? 1 : scale);
     return Math.max(floor == null ? MIN_SECONDS : floor, seconds) * 1000;
+  };
+})(window.NG || (window.NG = {}));
+
+</script>
+<script>
+/* What an answer is worth.
+
+   The first version paid XP as `score / 12`, and score came from speed, combo
+   and tier. That is a perfectly good arcade economy and a bad study one: it
+   pays most for answering fast, and answering fast is what you do on material
+   you already know. The scheduler in srs.js was doing the actual work of
+   retention - resurfacing overdue cards, dragging leeches back into the
+   session - and none of it was worth anything.
+
+   So the reward is priced off what an answer did to the card, not off how
+   quickly it was typed. Clearing something the scheduler had been waiting on
+   pays. Getting right a card you have been getting wrong pays most, because
+   that is the single most valuable event in spaced repetition. Speed survives
+   as a modest multiplier rather than the dominant term.
+
+   A wrong answer still pays a little. That is deliberate: you attempted
+   retrieval and then read a complete explanation, which is a real study event,
+   and a system that pays nothing for it teaches you to abandon a run you are
+   losing - exactly the runs with the most to learn from.
+
+   One call does everything, because the reward depends on the card's state
+   *before* the review and the modes were previously free to interleave the two
+   in either order. Modes call this instead of NG.srs.review. */
+(function (NG) {
+  'use strict';
+
+  var U = NG.util;
+  var R = (NG.reward = {});
+
+  var LEECH_AT = 5;
+
+  /* Every component, named, so the label can say which one fired and the
+     README can quote real numbers rather than adjectives. */
+  var XP = {
+    correct: 10,
+    wrong: 3,
+    due: 6, // the scheduler had been waiting for this one
+    overdueMax: 10, // and this much more the longer it waited
+    firstPass: 8, // new material, answered right first time
+    recovered: 14, // right, after having been wrong before
+    leechBroken: 22, // right, after having lapsed five times or more
+    speedMax: 0.35 // the whole speed term, as a fraction
+  };
+
+  R.XP = XP;
+
+  /* A snapshot of what mattered about the card before this answer. */
+  function before(item) {
+    var card = NG.srs.card(item.id);
+    var today = NG.srs.nowDays();
+    return {
+      seen: card.seen || 0,
+      wrong: card.wrong || 0,
+      lapse: card.lapse || 0,
+      due: card.due || 0,
+      overdue: card.seen ? Math.max(0, today - card.due) : 0,
+      wasDue: !card.seen || card.due <= today,
+      isNew: !card.seen
+    };
+  }
+
+  /* Price one answer and record it. Returns what was earned and why.
+
+       xp     - added to the profile immediately by the caller
+       base   - the arcade score before the mode's own combo/wave multipliers
+       tags   - short labels for the float, most significant first
+       card   - the card after review, for anything that wants it */
+  R.answer = function (item, correct, elapsedMs, budgetMs) {
+    var b = before(item);
+    var card = NG.srs.review(item, correct, elapsedMs, budgetMs);
+    var profile = NG.store.get();
+    var tags = [];
+    var xp = 0;
+
+    if (correct) {
+      xp = XP.correct;
+
+      if (b.isNew) {
+        xp += XP.firstPass;
+        tags.push('FIRST PASS');
+      } else if (b.lapse >= LEECH_AT) {
+        xp += XP.leechBroken;
+        tags.push('LEECH BROKEN');
+        profile.stats.leechesBroken = (profile.stats.leechesBroken || 0) + 1;
+      } else if (b.wrong > 0) {
+        xp += XP.recovered;
+        tags.push('RECOVERED');
+      }
+
+      if (b.wasDue && !b.isNew) {
+        /* Overdue is capped at a fortnight's worth. Beyond that the card is
+           not more valuable, it is just older, and paying without a ceiling
+           would reward leaving the queue to rot. */
+        xp += XP.due + XP.overdueMax * U.clamp(b.overdue / 14, 0, 1);
+        tags.push('DUE CLEARED');
+        profile.stats.dueCleared = (profile.stats.dueCleared || 0) + 1;
+      }
+
+      // Speed is a garnish on top of the learning value, never the meal.
+      var frac = budgetMs > 0 ? U.clamp(1 - elapsedMs / budgetMs, 0, 1) : 0.5;
+      xp = xp * (1 + frac * XP.speedMax);
+    } else {
+      xp = XP.wrong;
+      tags.push('LOGGED');
+    }
+
+    xp = Math.max(1, Math.round(xp));
+
+    /* The arcade score keeps its own shape - it is the thing that makes a run
+       feel like a run - but it is derived from the same event, so a recovery
+       is worth points as well as XP and the two economies never disagree
+       about what a good answer is. */
+    var base = correct ? 60 + xp * 4 + (item.tier || 1) * 20 : 0;
+
+    return { xp: xp, base: Math.round(base), tags: tags, card: card, before: b };
+  };
+
+  /* The headline for a float: the most significant thing that happened. */
+  R.headline = function (result) {
+    return result.tags.length ? result.tags[0] : null;
+  };
+
+  /* Bank what was earned and say so, on the spot.
+
+     XP used to be handed over once, on the results screen, as a single number
+     derived from the score - so the moment you did something worth rewarding
+     and the moment you were told about it were minutes apart, and the reason
+     was never given at all. Paying it per answer, labelled, is the whole point
+     of pricing it per answer.
+
+     Returns anything worth a bigger noise: a promotion, or the day's objective
+     completed. */
+  R.bank = function (st, result, stage, x, y) {
+    var promotion = NG.store.addXp(result.xp);
+    var goalDone = NG.store.creditGoal();
+    var FX = NG.fx;
+
+    if (st) {
+      st.xp = (st.xp || 0) + result.xp;
+      if (promotion) st.promotion = promotion;
+      if (goalDone) st.goalDone = goalDone;
+    }
+
+    if (stage && FX) {
+      var tag = R.headline(result);
+      var tone = result.tags[0] === 'LOGGED' ? FX.PALETTE.warn : FX.PALETTE.accent;
+      FX.float(stage, x, y - 6, '+' + result.xp + ' XP', tone, 15, 34);
+      // Only name the reason when it is one worth naming; every correct answer
+      // saying "CORRECT" is noise, "LEECH BROKEN" is not.
+      if (tag && tag !== 'LOGGED') {
+        FX.float(stage, x, y + 14, tag, FX.PALETTE.cool, 12, 30);
+      }
+      if (goalDone) {
+        FX.float(stage, stage.w / 2, stage.h * 0.3, "TODAY'S ROUNDS DONE", FX.PALETTE.good, 20, 70);
+      }
+      if (promotion) {
+        FX.float(stage, stage.w / 2, stage.h * 0.22, promotion.name.toUpperCase(), FX.PALETTE.accent, 22, 80);
+      }
+    }
+    return { promotion: promotion, goalDone: goalDone };
+  };
+})(window.NG || (window.NG = {}));
+
+</script>
+<script>
+/* Commendations.
+
+   Achievements are cheap to add and easy to make meaningless: "answered 10
+   questions" rewards showing up, which the streak already does. Every one of
+   these is instead tied to something that is hard for a reason connected to
+   passing the exam - breaking cards you keep failing, taking a chapter solid
+   rather than skimming it, covering the whole neuraxis rather than the four
+   sites you find easy, holding a boss without a miss.
+
+   They are checked against the profile rather than accumulated as you play, so
+   they cannot drift out of sync with it, and importing a profile from another
+   browser awards whatever it has already earned. */
+(function (NG) {
+  'use strict';
+
+  var U = NG.util;
+  var C = (NG.commend = {});
+
+  /* `test` gets { profile, stats, items, mastery } and returns either false, or
+     a number 0..1 for partial progress, or true. Reporting progress rather
+     than a bare yes/no is the point: a locked badge with a bar is a goal, a
+     locked badge without one is a mystery. */
+  var LIST = [
+    {
+      id: 'first-rounds',
+      name: 'On the ward',
+      what: 'Answer 25 questions',
+      test: function (c) {
+        return U.clamp(c.stats.answered / 25, 0, 1);
+      }
+    },
+    {
+      id: 'due-century',
+      name: 'Queue keeper',
+      what: 'Clear 100 cards the scheduler was waiting on',
+      test: function (c) {
+        return U.clamp((c.stats.dueCleared || 0) / 100, 0, 1);
+      }
+    },
+    {
+      id: 'recovery',
+      name: 'Nothing sticks like a miss',
+      what: 'Break 10 leeches - cards you had failed five times or more',
+      test: function (c) {
+        return U.clamp((c.stats.leechesBroken || 0) / 10, 0, 1);
+      }
+    },
+    {
+      id: 'localiser',
+      name: 'Whole neuraxis',
+      what: 'Localise correctly to all 17 sites at least once',
+      test: function (c) {
+        var sites = c.stats.sites || {};
+        var total = NG.neuraxis ? NG.neuraxis.NODES.length : 17;
+        var hit = 0;
+        for (var k in sites) if (sites[k] > 0) hit++;
+        return U.clamp(hit / total, 0, 1);
+      }
+    },
+    {
+      id: 'clean-code',
+      name: 'Clean code',
+      what: 'Clear an emergency without a single wrong answer',
+      test: function (c) {
+        return (c.stats.cleanBosses || 0) > 0;
+      }
+    },
+    {
+      id: 'perfect-triage',
+      name: 'No flatlines',
+      what: 'Finish a Triage Rush run without losing a case',
+      test: function (c) {
+        return (c.stats.perfectRuns || 0) > 0;
+      }
+    },
+    {
+      id: 'chapter-solid',
+      name: 'Chapter solid',
+      what: 'Take any one chapter to 80% recall',
+      test: function (c) {
+        var best = 0;
+        for (var d in c.mastery) best = Math.max(best, c.mastery[d].mastery);
+        return U.clamp(best / 0.8, 0, 1);
+      }
+    },
+    {
+      id: 'six-chapters',
+      name: 'Six deep',
+      what: 'Take six chapters to 70% recall',
+      test: function (c) {
+        var n = 0;
+        for (var d in c.mastery) if (c.mastery[d].mastery >= 0.7) n++;
+        return U.clamp(n / 6, 0, 1);
+      }
+    },
+    {
+      id: 'blueprint',
+      name: 'Across the blueprint',
+      what: 'Reach 70% recall in eight ABPN Dimension-1 areas',
+      test: function (c) {
+        var byCode = {};
+        for (var i = 0; i < c.items.length; i++) {
+          var it = c.items[i];
+          if (!it.g) continue;
+          var codes = String(it.g).split(';');
+          for (var j = 0; j < codes.length; j++) {
+            var code = codes[j].trim().split(/\s+/)[0];
+            if (!code) continue;
+            var rec = byCode[code] || (byCode[code] = { sum: 0, n: 0 });
+            rec.sum += NG.srs.strength(it.id);
+            rec.n++;
+          }
+        }
+        var strong = 0;
+        for (var k in byCode) if (byCode[k].n && byCode[k].sum / byCode[k].n >= 0.7) strong++;
+        return U.clamp(strong / 8, 0, 1);
+      }
+    },
+    {
+      id: 'week',
+      name: 'Seven straight',
+      what: 'Study seven days in a row',
+      test: function (c) {
+        return U.clamp((c.profile.streak.count || 0) / 7, 0, 1);
+      }
+    }
+  ];
+
+  C.LIST = LIST;
+
+  function context(items) {
+    var profile = NG.store.get();
+    return {
+      profile: profile,
+      stats: profile.stats,
+      items: items || (NG.data && NG.data.items) || [],
+      mastery: NG.srs.dayMastery(items || (NG.data && NG.data.items) || [])
+    };
+  }
+
+  /* Every commendation with its current state. */
+  C.all = function (items) {
+    var c = context(items);
+    var earned = NG.store.get().earned || {};
+    return LIST.map(function (def) {
+      var r;
+      try {
+        r = def.test(c);
+      } catch (err) {
+        r = 0;
+      }
+      var progress = r === true ? 1 : r === false ? 0 : U.clamp(r, 0, 1);
+      return {
+        id: def.id,
+        name: def.name,
+        what: def.what,
+        progress: progress,
+        done: progress >= 1,
+        on: earned[def.id] || null
+      };
+    });
+  };
+
+  /* Award anything newly complete and return only those, so a caller can
+     announce them. Idempotent: an already-earned commendation is never
+     returned twice. */
+  C.check = function (items) {
+    var profile = NG.store.get();
+    if (!profile.earned) profile.earned = {};
+    var fresh = [];
+    C.all(items).forEach(function (row) {
+      if (row.done && !profile.earned[row.id]) {
+        profile.earned[row.id] = U.todayStamp();
+        fresh.push(row);
+      }
+    });
+    if (fresh.length) NG.store.save(true);
+    return fresh;
+  };
+
+  C.earnedCount = function () {
+    var e = NG.store.get().earned || {};
+    var n = 0;
+    for (var k in e) n++;
+    return n;
   };
 })(window.NG || (window.NG = {}));
 
@@ -4962,6 +5612,15 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
     this.stem.textContent = prepared.stem;
     this.stem.className = 'qpanel-stem' + (prepared.stem.length > 190 ? ' is-long' : '');
 
+    /* Flag the heavy tail. Half the guide's items are around 210 characters all
+       in, but about one in twenty runs past 400 and a handful reach a thousand -
+       and on a phone that is the difference between reading the fourth option
+       and scrolling for it while the clock runs. The stylesheet tightens the
+       type for these, and only on the screens where it matters. */
+    var load = prepared.stem.length;
+    for (var q = 0; q < prepared.options.length; q++) load += prepared.options[q].length;
+    this.root.classList.toggle('is-dense', load > 380);
+
     U.clear(this.options);
     this.buttons = [];
     var self = this;
@@ -5118,6 +5777,10 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
 
   var POD_W = 268;
   var POD_H = 96;
+  /* Below this the pod stops being a case card and becomes a tag: there is not
+     room for a preview, and the panel underneath is showing the same words at a
+     readable size anyway. */
+  var COMPACT_STAGE = 210;
 
   function Pod(prepared, lane, seq) {
     this.p = prepared;
@@ -5205,17 +5868,35 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       spawnIn: 0.35,
       over: false,
       startedAt: performance.now(),
-      seenDays: {}
+      seenDays: {},
+      xp: 0,
+      promotion: null
     };
 
     function maxPods() {
       return Math.min(4, 1 + Math.floor(st.wave / 2));
     }
+    /* How tall a pod is, and how much room is kept below the crash line for
+       its label. Both were constants, and on a 360x640 phone the constants ate
+       the playfield: a 46px margin under an 83px stage left 37px of travel for
+       a 96px pod, so the case was clipped and the waiting-room and crash lines
+       were 28px apart. Everything here is now a fraction of what there is. */
+    function compact() {
+      return stage.h < COMPACT_STAGE;
+    }
+    function podH() {
+      return Math.max(34, Math.min(POD_H, stage.h * 0.3));
+    }
     function crashY() {
-      return stage.h - 46;
+      return stage.h - Math.min(46, Math.max(16, stage.h * 0.13));
     }
     function holdY() {
-      return crashY() * HOLD_FRACTION;
+      /* The hold line is normally halfway down, but it also has to leave the
+         focused case an honest run at the crash line - otherwise on a short
+         stage a case is released a few pixels above the line it is falling
+         to and the descent reads as instantaneous. */
+      var cy = crashY();
+      return Math.min(cy * HOLD_FRACTION, cy - podH() * 0.75);
     }
     /* Waves squeeze the window only gently, and never past a readable floor.
        Real escalation comes from more cases queued at once. */
@@ -5286,9 +5967,13 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         best.focused = true;
         best.budget = budgetFor(best.p);
         best.left = best.budget;
-        // Whatever distance is left gets covered in exactly the window this
-        // case is owed, wherever it sits in the queue.
-        best.startY = best.y;
+        /* Whatever distance is left gets covered in exactly the window this
+           case is owed, wherever it sits in the queue - but never from above
+           the top edge. A case can be promoted while it is still entering, and
+           on a short stage that meant the first second of your own window was
+           spent watching a pod you could not see yet. */
+        best.startY = Math.max(best.y, podH() / 2 + 4);
+        best.y = best.startY;
       }
       panel.show(best.p, onAnswer);
     }
@@ -5304,11 +5989,14 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       var prepared = pod.p;
       var correct = index === prepared.correct;
 
-      // Grade against the window this case actually got, not a fresh
-      // recomputation - the wave may have advanced since it was focused.
-      NG.srs.review(prepared.item, correct, elapsed, pod.budget || budgetFor(prepared));
+      /* Grade against the window this case actually got, not a fresh
+         recomputation - the wave may have advanced since it was focused. */
+      var paid = NG.reward.answer(
+        prepared.item, correct, elapsed, pod.budget || budgetFor(prepared)
+      );
       st.answered++;
       drawer.report(correct);
+      NG.reward.bank(st, paid, stage, podX(pod), pod.y);
 
       var px = podX(pod);
       var py = pod.y;
@@ -5319,10 +6007,7 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         if (st.combo > st.bestCombo) st.bestCombo = st.combo;
         st.stabilised++;
 
-        var speedFrac = U.clamp(1 - elapsed / (pod.budget || budgetFor(prepared)), 0, 1);
-        var gained = Math.round(
-          (100 + speedFrac * 150 + prepared.tier * 20) * comboMult() * (st.codeNeuro > 0 ? 2 : 1)
-        );
+        var gained = Math.round(paid.base * comboMult() * (st.codeNeuro > 0 ? 2 : 1));
         st.score += gained;
         st.adrenaline = U.clamp(st.adrenaline + 9 + Math.min(st.combo, 10), 0, 100);
 
@@ -5556,7 +6241,8 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
     function drawPods(ctx) {
       var cy = crashY();
       var w = podWidth();
-      var h = POD_H;
+      var h = podH();
+      var tight = compact();
       for (var i = 0; i < st.pods.length; i++) {
         var pod = st.pods[i];
         var x = podX(pod);
@@ -5602,14 +6288,15 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
           ctx.stroke();
         }
 
-        var pad = 13;
+        var pad = tight ? 9 : 13;
         var left = x - w / 2 + pad;
+        var top = y - h / 2;
 
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillStyle = color;
         ctx.font = '800 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.fillText('DAY ' + U.pad2(pod.p.day), left, y - h / 2 + 10);
+        ctx.fillText('DAY ' + U.pad2(pod.p.day), left, top + (tight ? 7 : 10));
 
         ctx.textAlign = 'right';
         ctx.font = '700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -5617,38 +6304,48 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
           // Seconds left, so the window is a number you can plan against
           // rather than a bar you have to eyeball.
           ctx.fillStyle = urgency > 0.72 ? FX.PALETTE.bad : 'rgba(209,247,224,0.6)';
-          ctx.fillText(Math.ceil(pod.left / 1000) + 's', x + w / 2 - pad, y - h / 2 + 10);
+          ctx.fillText(
+            Math.ceil(pod.left / 1000) + 's', x + w / 2 - pad, top + (tight ? 7 : 10)
+          );
         } else {
           ctx.fillStyle = 'rgba(209,247,224,0.42)';
-          ctx.fillText('WAITING', x + w / 2 - pad, y - h / 2 + 10);
+          ctx.fillText('WAITING', x + w / 2 - pad, top + (tight ? 7 : 10));
         }
 
         /* A two-line preview of the case, so the pod is the case and not a
            token. Both lines are set identically: an earlier version dimmed the
            second one, which over a scanline overlay read as a rendering fault
-           rather than as hierarchy. */
-        ctx.textAlign = 'left';
-        var previewFont = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.font = previewFont;
-        var label = pod.p.lead || pod.p.stem;
-        var lines = FX.wrap(ctx, label, w - pad * 2, previewFont);
-        ctx.fillStyle = '#ffffff';
-        // A little bloom under the type, so it survives the scanlines.
-        ctx.shadowColor = 'rgba(0,0,0,0.9)';
-        ctx.shadowBlur = 4;
-        ctx.fillText(lines[0] || '', left, y - h / 2 + 29);
-        if (lines[1]) {
-          var second = lines[2] ? lines[1].replace(/\s+\S*$/, '') + '…' : lines[1];
-          ctx.fillText(second, left, y - h / 2 + 47);
+           rather than as hierarchy.
+
+           On a short stage there is no room for it, and no need either - the
+           panel below is showing the same words at a size you can actually
+           read. The pod falls back to being a tag with a clock. */
+        if (!tight) {
+          ctx.textAlign = 'left';
+          var previewFont = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.font = previewFont;
+          var label = pod.p.lead || pod.p.stem;
+          var lines = FX.wrap(ctx, label, w - pad * 2, previewFont);
+          ctx.fillStyle = '#ffffff';
+          // A little bloom under the type, so it survives the scanlines.
+          ctx.shadowColor = 'rgba(0,0,0,0.9)';
+          ctx.shadowBlur = 4;
+          ctx.fillText(lines[0] || '', left, top + 29);
+          if (lines[1]) {
+            var second = lines[2] ? lines[1].replace(/\s+\S*$/, '') + '…' : lines[1];
+            ctx.fillText(second, left, top + 47);
+          }
+          ctx.shadowBlur = 0;
         }
-        ctx.shadowBlur = 0;
 
         // vitals bar
         var barW = w - pad * 2;
+        var barH = tight ? 4 : 5;
+        var barY = y + h / 2 - (tight ? 10 : 17);
         ctx.fillStyle = 'rgba(209,247,224,0.14)';
-        ctx.fillRect(left, y + h / 2 - 17, barW, 5);
+        ctx.fillRect(left, barY, barW, barH);
         ctx.fillStyle = color;
-        ctx.fillRect(left, y + h / 2 - 17, barW * (1 - urgency), 5);
+        ctx.fillRect(left, barY, barW * (1 - urgency), barH);
 
         ctx.restore();
       }
@@ -5676,6 +6373,13 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       stage.timeScale = 1;
       A.stopHeartbeat();
       if (!quit) A.defeat();
+      /* A run finished with every life intact and nothing missed. Deliberately
+         not "a high score" - a score commendation would reward playing the
+         easy chapters, this rewards not letting a case arrest. */
+      if (!quit && st.lives === LIVES && st.answered >= 10 && st.right === st.answered) {
+        var ts = NG.store.get().stats;
+        ts.perfectRuns = (ts.perfectRuns || 0) + 1;
+      }
       var seconds = (performance.now() - st.startedAt) / 1000;
       var summary = {
         mode: 'triage',
@@ -5689,11 +6393,14 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         seconds: seconds,
         quit: !!quit,
         days: Object.keys(st.seenDays).length,
-        xp: Math.round(st.score / 12)
+        xp: st.xp
       };
       NG.store.recordRun(summary);
       NG.store.touchStreak();
-      summary.promotion = NG.store.addXp(summary.xp);
+      /* XP was banked answer by answer, so the summary reports rather than
+         awards - paying it again here would double every run. */
+      summary.promotion = st.promotion || null;
+      summary.commendations = NG.commend.check();
       cleanup();
       if (o.onExit) o.onExit(summary);
     }
@@ -5811,7 +6518,9 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       chosen: null,
       over: false,
       startedAt: performance.now(),
-      seenDays: {}
+      seenDays: {},
+      xp: 0,
+      promotion: null
     };
 
     function refreshHud() {
@@ -5881,20 +6590,22 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       st.answered++;
       st.index++;
 
-      NG.srs.review(st.current.item, correct, elapsed, st.budget);
+      var paid = NG.reward.answer(st.current.item, correct, elapsed, st.budget);
       drawer.report(correct);
 
       var target = NX.center(layout, st.current.node);
+      NG.reward.bank(st, paid, stage, target.x, target.y);
 
       if (correct) {
         st.right++;
         st.streak++;
         if (st.streak > st.bestStreak) st.bestStreak = st.streak;
-        var speedFrac = U.clamp(1 - elapsed / st.budget, 0, 1);
+        // Which sites you can actually localise to, for the whole-neuraxis
+        // commendation - four easy ones repeated is not the same as covering it.
+        var seenSites = NG.store.get().stats.sites;
+        seenSites[st.current.node] = (seenSites[st.current.node] || 0) + 1;
         var perfect = elapsed < 2200;
-        var gained = Math.round(
-          (140 + speedFrac * 200 + st.current.tier * 25) * (1 + Math.min(st.streak, 12) * 0.09)
-        );
+        var gained = Math.round(paid.base * (1 + Math.min(st.streak, 12) * 0.09));
         if (perfect) gained = Math.round(gained * 1.35);
         st.score += gained;
         A.correct(st.streak);
@@ -6100,11 +6811,14 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         completed: !!completed,
         quit: !!quit,
         days: Object.keys(st.seenDays).length,
-        xp: Math.round(st.score / 12)
+        xp: st.xp
       };
       NG.store.recordRun(summary);
       NG.store.touchStreak();
-      summary.promotion = NG.store.addXp(summary.xp);
+      /* XP was banked answer by answer, so the summary reports rather than
+         awards - paying it again here would double every run. */
+      summary.promotion = st.promotion || null;
+      summary.commendations = NG.commend.check();
       cleanup();
       if (o.onExit) o.onExit(summary);
     }
@@ -6242,7 +6956,9 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       over: false,
       intro: 2.4,
       current: null,
-      startedAt: performance.now()
+      startedAt: performance.now(),
+      xp: 0,
+      promotion: null
     };
 
     function refreshHud() {
@@ -6282,10 +6998,11 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       var correct = index === prepared.correct;
       var budget = budgetFor(prepared);
 
-      NG.srs.review(prepared.item, correct, elapsed, budget);
+      var paid = NG.reward.answer(prepared.item, correct, elapsed, budget);
       drawer.report(correct);
       st.answered++;
       st.step++;
+      NG.reward.bank(st, paid, stage, stage.w / 2, stage.h * 0.34);
 
       if (correct) {
         st.right++;
@@ -6295,7 +7012,7 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         var damage = DMG_BASE + speedFrac * DMG_SPEED + Math.min(st.combo, 6) * DMG_COMBO;
         st.crisis = Math.max(0, st.crisis - damage);
         st.vitals = U.clamp(st.vitals + RECOVER, 0, 100);
-        var gained = Math.round((160 + speedFrac * 220 + prepared.tier * 30) * (1 + st.combo * 0.08));
+        var gained = Math.round(paid.base * 1.6 * (1 + st.combo * 0.08));
         st.score += gained;
         A.correct(st.combo);
         FX.burst(stage, stage.w / 2, stage.h * 0.5, FX.PALETTE.good, 26, 320);
@@ -6425,6 +7142,13 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       A.stopHeartbeat();
       if (won) {
         st.score += Math.round(st.vitals * 26);
+        /* A clean run is every step right. Worth its own commendation because
+           an emergency sequence punishes a wrong turn twice - once in vitals
+           and once in the time it costs to recover. */
+        if (st.answered && st.right === st.answered) {
+          var bs = NG.store.get().stats;
+          bs.cleanBosses = (bs.cleanBosses || 0) + 1;
+        }
         A.promote();
         banner.show('STABILISED', boss.name + ' resolved', 'banner-code', 2000);
       } else if (!quit) {
@@ -6445,11 +7169,14 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         seconds: (performance.now() - st.startedAt) / 1000,
         quit: !!quit,
         days: boss.days.length,
-        xp: Math.round(st.score / 10)
+        xp: st.xp
       };
       NG.store.recordRun(summary);
       NG.store.touchStreak();
-      summary.promotion = NG.store.addXp(summary.xp);
+      /* XP was banked answer by answer, so the summary reports rather than
+         awards - paying it again here would double every run. */
+      summary.promotion = st.promotion || null;
+      summary.commendations = NG.commend.check();
       var delay = quit ? 0 : 900;
       setTimeout(function () {
         cleanup();
@@ -6531,10 +7258,29 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
     hudBar.appendChild(chipStreakDays);
     hudBar.appendChild(quitBtn);
 
+    /* What the last answer earned, and why. Daily Rounds has no canvas to
+       float it over, and it is the mode where the reason matters most - this
+       is the queue, so "DUE CLEARED" and "LEECH BROKEN" are the entire point
+       of being here. */
+    var earned = U.el('div', 'earned');
+    earned.hidden = true;
+    footer.appendChild(earned);
+
     var nextBtn = U.el('button', 'btn btn-primary', 'Continue  (space)');
     nextBtn.type = 'button';
     nextBtn.hidden = true;
     footer.appendChild(nextBtn);
+
+    function showEarned(paid) {
+      U.clear(earned);
+      var amount = U.el('span', 'earned-xp', '+' + paid.xp + ' XP');
+      earned.appendChild(amount);
+      paid.tags.forEach(function (tag) {
+        if (tag === 'LOGGED') return;
+        earned.appendChild(U.el('span', 'earned-tag', tag));
+      });
+      earned.hidden = false;
+    }
 
     var panel = new NG.QuizPanel(panelRoot, { compact: true });
 
@@ -6587,7 +7333,9 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       pearlsShown: 0,
       over: false,
       startedAt: performance.now(),
-      seenDays: {}
+      seenDays: {},
+      xp: 0,
+      promotion: null
     };
 
     function refreshHud() {
@@ -6602,6 +7350,7 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
 
     function advance() {
       nextBtn.hidden = true;
+      earned.hidden = true;
       if (!queue.length) return finish();
 
       // Reward pearl between blocks, drawn from the guide's callout boxes.
@@ -6622,9 +7371,13 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       var prepared = st.current;
       if (!prepared) return;
       var correct = index === prepared.correct;
-      NG.srs.review(prepared.item, correct, elapsed, budgetFor(prepared));
+      var paid = NG.reward.answer(prepared.item, correct, elapsed, budgetFor(prepared));
       st.answered++;
       st.done++;
+      /* No stage in Daily Rounds - it is a page, not a playfield - so the
+         reward is banked without a float and the panel reports it instead. */
+      NG.reward.bank(st, paid, null);
+      showEarned(paid);
       if (correct) {
         st.right++;
         A.correct(st.right);
@@ -6698,11 +7451,14 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         seconds: (performance.now() - st.startedAt) / 1000,
         quit: !!quit,
         days: Object.keys(st.seenDays).length,
-        xp: st.right * 22
+        xp: st.xp
       };
       NG.store.recordRun(summary);
       NG.store.touchStreak();
-      summary.promotion = NG.store.addXp(summary.xp);
+      /* XP was banked answer by answer, so the summary reports rather than
+         awards - paying it again here would double every run. */
+      summary.promotion = st.promotion || null;
+      summary.commendations = NG.commend.check();
       cleanup();
       if (o.onExit) o.onExit(summary);
     }
@@ -6877,6 +7633,33 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       nav.appendChild(btn);
     });
     bar.appendChild(nav);
+
+    /* Today's objective rides in the bar, next to the rank, because it is the
+       same kind of thing: standing context you should be able to see from any
+       screen. Under the atlas it was below the fold on a laptop, which is a
+       strange place for the one number telling you whether you are done. */
+    var goal = S.get().goal;
+    if (goal && goal.day === U.todayStamp() && goal.target) {
+      var done = Math.min(goal.done, goal.target);
+      var pip = U.el('button', 'goalpip' + (goal.claimed ? ' is-done' : ''));
+      pip.type = 'button';
+      pip.title = "Today's rounds";
+      var pipText = U.el('span', 'goalpip-text');
+      pipText.appendChild(U.el('span', 'goalpip-label', 'ROUNDS'));
+      pipText.appendChild(
+        U.el('span', 'goalpip-count', goal.claimed ? 'DONE' : done + '/' + goal.target)
+      );
+      var pipTrack = U.el('span', 'goalpip-track');
+      var pipFill = U.el('span', 'goalpip-fill');
+      pipFill.style.width = Math.round((done / goal.target) * 100) + '%';
+      pipTrack.appendChild(pipFill);
+      pipText.appendChild(pipTrack);
+      pip.appendChild(pipText);
+      pip.addEventListener('click', function () {
+        UI.go('ward');
+      });
+      bar.appendChild(pip);
+    }
 
     var rank = S.rank();
     var rankBox = U.el('button', 'rankbox');
@@ -7204,6 +7987,82 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
   // WARD (home)
   // ------------------------------------------------------------------
 
+  /* Today's objective.
+
+     A day streak on its own counts days you opened the app. This is the thing
+     it is a streak *of*: a number of cards taken from what the scheduler
+     actually says is owed, fixed once a day so finishing it is reachable
+     rather than receding as the queue refills. */
+  function goalStrip(due) {
+    var goal = S.goal(due.due + Math.min(due.fresh, 10));
+    var done = Math.min(goal.done, goal.target);
+    var frac = goal.target ? done / goal.target : 1;
+    var box = U.el('div', 'goal' + (goal.claimed ? ' is-done' : ''));
+
+    var head = U.el('div', 'goal-head');
+    head.appendChild(U.el('span', 'goal-kicker', "TODAY'S ROUNDS"));
+    head.appendChild(
+      U.el(
+        'span',
+        'goal-count',
+        goal.claimed ? 'COMPLETE' : done + ' / ' + goal.target + ' cards'
+      )
+    );
+    box.appendChild(head);
+
+    var track = U.el('div', 'goal-track');
+    var fill = U.el('div', 'goal-fill');
+    fill.style.width = Math.round(frac * 100) + '%';
+    track.appendChild(fill);
+    box.appendChild(track);
+
+    var streak = S.get().streak.count || 0;
+    box.appendChild(
+      U.el(
+        'div',
+        'goal-sub',
+        goal.claimed
+          ? 'Done for today. ' + U.plural(streak, 'day') + ' in a row.'
+          : 'Any mode counts. ' + U.plural(streak, 'day') + ' in a row so far.'
+      )
+    );
+    return box;
+  }
+
+  /* Commendations, earned and not. Locked ones show their progress rather than
+     hiding behind a question mark: a locked badge with a bar is a goal, a
+     locked badge without one is a mystery. */
+  function commendShelf() {
+    var rows = NG.commend.all();
+    var box = U.el('section', 'commend');
+    var head = U.el('div', 'commend-head');
+    var earnedN = rows.filter(function (r) {
+      return r.done;
+    }).length;
+    head.appendChild(U.el('h2', 'commend-title', 'Commendations'));
+    head.appendChild(U.el('span', 'commend-count', earnedN + ' of ' + rows.length));
+    box.appendChild(head);
+
+    var grid = U.el('div', 'commend-grid');
+    rows.forEach(function (row) {
+      var card = U.el('div', 'commend-card' + (row.done ? ' is-earned' : ''));
+      card.appendChild(U.el('div', 'commend-name', row.name));
+      card.appendChild(U.el('div', 'commend-what', row.what));
+      if (!row.done) {
+        var track = U.el('div', 'commend-track');
+        var fill = U.el('div', 'commend-fill');
+        fill.style.width = Math.round(row.progress * 100) + '%';
+        track.appendChild(fill);
+        card.appendChild(track);
+      } else {
+        card.appendChild(U.el('div', 'commend-on', row.on || 'earned'));
+      }
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+    return box;
+  }
+
   function screenWard(host) {
     var items = NG.deck.all();
     var sch = schedule();
@@ -7276,6 +8135,8 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
     });
     strip.appendChild(roundsBtn);
     page.appendChild(strip);
+
+    page.appendChild(goalStrip(due));
 
     // The controls come before the settings: what you came to do should be
     // the first thing on the panel, not the third.
@@ -7740,6 +8601,23 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
     );
     stats.appendChild(stat('Day streak', String(profile.streak.count || 0), 'Best combo ' + profile.stats.bestCombo));
     stats.appendChild(stat('Due now', String(due.due), U.plural(due.fresh, 'card') + ' unseen'));
+    /* The two numbers that say whether the scheduler is being used rather than
+       out-run. Cards cleared on time, and cards that had beaten you five times
+       and then did not. */
+    stats.appendChild(
+      stat(
+        'Queue cleared',
+        U.commas(profile.stats.dueCleared || 0),
+        'cards answered when due'
+      )
+    );
+    stats.appendChild(
+      stat(
+        'Leeches broken',
+        String(profile.stats.leechesBroken || 0),
+        'recovered after five failures'
+      )
+    );
     stats.appendChild(
       stat(
         'Emergencies',
@@ -7748,6 +8626,8 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       )
     );
     page.appendChild(stats);
+
+    page.appendChild(commendShelf());
 
     // Blueprint coverage, aggregated per ABPN code. A day is tagged with a
     // semicolon-separated list ("22b Vascular; 22d Neuro-oncology; 22e
@@ -7902,6 +8782,24 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       promo.appendChild(U.el('div', 'promotion-name', summary.promotion.name));
       promo.appendChild(U.el('div', 'promotion-tag', summary.promotion.tag));
       page.appendChild(promo);
+    }
+
+    /* Anything earned during the run gets its moment here, since the float that
+       announced it mid-run was competing with a falling case at the time. */
+    if (summary.commendations && summary.commendations.length) {
+      var won = U.el('div', 'promotion promotion-commend');
+      won.appendChild(
+        U.el(
+          'div',
+          'promotion-kicker',
+          summary.commendations.length > 1 ? 'COMMENDATIONS' : 'COMMENDATION'
+        )
+      );
+      summary.commendations.forEach(function (row) {
+        won.appendChild(U.el('div', 'promotion-name', row.name));
+        won.appendChild(U.el('div', 'promotion-tag', row.what));
+      });
+      page.appendChild(won);
     }
 
     // What this run moved

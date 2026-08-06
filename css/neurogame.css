@@ -263,6 +263,47 @@ button { font: inherit; color: inherit; }
 }
 
 /* Rank readout: label over a big glowing value, the HUD's own idiom. */
+/* Today's objective, in the bar. Sized to sit beside the rank without
+   competing with it: the rank is where you are, this is what is left today. */
+.goalpip {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 2px 8px 2px 4px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.goalpip + .rankbox { margin-left: 0; }
+.goalpip-text { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.goalpip-label {
+  font-family: var(--legend);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--ink-dim);
+}
+.goalpip-count {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--amber);
+  line-height: 1;
+}
+.goalpip.is-done .goalpip-count { color: var(--green); }
+.goalpip-track {
+  width: 62px;
+  height: 3px;
+  border-radius: 2px;
+  background: #050f0d;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+.goalpip-fill { display: block; height: 100%; background: var(--amber); }
+.goalpip.is-done .goalpip-fill { background: var(--green); }
+.goalpip:hover .goalpip-count { color: var(--green); }
+
 .rankbox {
   margin-left: auto;
   display: flex;
@@ -579,6 +620,113 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------------------------------------------------------------- duestrip */
+
+/* ---------------------------------------------- today's objective + badges */
+
+.goal {
+  margin: 0 0 18px;
+  padding: 12px 18px 14px;
+  border-radius: 8px;
+  background: rgba(8, 18, 15, 0.85);
+  border: 2px solid var(--rule);
+}
+.goal.is-done { border-color: var(--green); box-shadow: 0 0 18px var(--green-glow); }
+.goal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.goal-kicker {
+  font-family: var(--legend);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--copper);
+}
+.goal-count { font-family: var(--mono); font-size: 13px; font-weight: 800; color: var(--amber); }
+.goal.is-done .goal-count { color: var(--green); }
+.goal-track {
+  height: 7px;
+  margin: 9px 0 7px;
+  border-radius: 2px;
+  background: #050f0d;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+.goal-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--copper), var(--amber));
+  box-shadow: 0 0 10px var(--amber-glow);
+  transition: width 0.3s ease;
+}
+.goal.is-done .goal-fill { background: linear-gradient(90deg, var(--copper), var(--green)); }
+.goal-sub { font-size: 11.5px; color: var(--ink-dim); }
+
+.commend { margin-top: 22px; }
+.commend-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.commend-title { font-size: 15px; letter-spacing: 0.04em; }
+.commend-count { font-family: var(--mono); font-size: 12px; color: var(--copper); }
+.commend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 10px;
+}
+.commend-card {
+  padding: 11px 13px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: rgba(6, 15, 12, 0.7);
+  opacity: 0.72;
+}
+.commend-card.is-earned {
+  opacity: 1;
+  border-color: var(--amber);
+  background: rgba(24, 17, 6, 0.6);
+  box-shadow: 0 0 14px rgba(255, 179, 38, 0.16);
+}
+.commend-name {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.commend-card.is-earned .commend-name { color: var(--amber); }
+.commend-what { font-size: 11px; line-height: 1.45; color: var(--ink-dim); }
+.commend-track {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: #050f0d;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+.commend-fill { height: 100%; background: var(--copper); }
+.commend-on {
+  margin-top: 7px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--copper);
+}
+
+.promotion-commend { border-color: var(--amber); }
+
+/* What the last answer earned, in the mode that has no canvas to float it on. */
+.earned { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-right: auto; }
+.earned-xp {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--amber);
+  text-shadow: 0 0 10px var(--amber-glow);
+}
+.earned-tag {
+  font-family: var(--legend);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 3px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--copper);
+  color: var(--copper);
+}
 
 .duestrip {
   display: flex;
@@ -1430,8 +1578,11 @@ button { font: inherit; color: inherit; }
 }
 .rounds-footer {
   display: flex;
+  align-items: center;
   justify-content: center;
-  padding: 12px;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px clamp(12px, 2.4vw, 22px);
   border-top: 2px solid var(--rule);
   background: #050f0d;
   min-height: 60px;
@@ -1498,6 +1649,31 @@ button { font: inherit; color: inherit; }
   .mode-panel { max-height: 58vh; }
   .runrow { grid-template-columns: 1fr 70px 48px; }
   .runrow-n { display: none; }
+  /* Scrolling to reach option 4 inside a running clock is the worst thing a
+     narrow screen can do to this game, so the question gets the room. */
+  .mode-panel { max-height: 78vh; padding-top: 10px; padding-bottom: 12px; }
+  .qpanel-stem { margin-bottom: 10px; }
+  .qopt { padding-top: 8px; padding-bottom: 8px; }
+  /* The playfield yields to the question, but never all the way: the crash
+     line and the case tag on it are what make this a game rather than a quiz. */
+  .mode > .mode-stage { min-height: 74px; }
+
+  /* The heavy tail - roughly one item in twenty - set tighter, so the fourth
+     option is on screen rather than one scroll below it. */
+  .qpanel.is-dense .qpanel-stem { font-size: 13.5px; line-height: 1.42; margin-bottom: 8px; }
+  .qpanel.is-dense .qopt-text { font-size: 12.5px; line-height: 1.38; }
+  .qpanel.is-dense .qopt { padding-top: 6px; padding-bottom: 6px; }
+  .qpanel.is-dense .qpanel-options { gap: 6px; }
+  .qpanel.is-dense .qpanel-meta { margin-bottom: 5px; }
+
+  /* The rest of the room is taken from the HUD, not the playfield. Measured on
+     a 360x640 phone the gauges were 115px - more than the falling cases they
+     were reporting on. They stay legible, they just stop being furniture. */
+  .mode-hud { gap: 6px; padding: 6px 10px; }
+  .chip { padding: 3px 8px; min-width: 0; gap: 0; }
+  .chip-label { font-size: 8px; }
+  .btn-quit { padding: 4px 9px; font-size: 9px; }
+  .lives { gap: 4px; padding: 0 2px; }
   .pickbar { gap: 10px; }
   .pickbar-actions { margin-left: 0; width: 100%; }
   .pickbar-actions .btn { flex: 1; }

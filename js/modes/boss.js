@@ -95,7 +95,9 @@
       over: false,
       intro: 2.4,
       current: null,
-      startedAt: performance.now()
+      startedAt: performance.now(),
+      xp: 0,
+      promotion: null
     };
 
     function refreshHud() {
@@ -135,10 +137,11 @@
       var correct = index === prepared.correct;
       var budget = budgetFor(prepared);
 
-      NG.srs.review(prepared.item, correct, elapsed, budget);
+      var paid = NG.reward.answer(prepared.item, correct, elapsed, budget);
       drawer.report(correct);
       st.answered++;
       st.step++;
+      NG.reward.bank(st, paid, stage, stage.w / 2, stage.h * 0.34);
 
       if (correct) {
         st.right++;
@@ -148,7 +151,7 @@
         var damage = DMG_BASE + speedFrac * DMG_SPEED + Math.min(st.combo, 6) * DMG_COMBO;
         st.crisis = Math.max(0, st.crisis - damage);
         st.vitals = U.clamp(st.vitals + RECOVER, 0, 100);
-        var gained = Math.round((160 + speedFrac * 220 + prepared.tier * 30) * (1 + st.combo * 0.08));
+        var gained = Math.round(paid.base * 1.6 * (1 + st.combo * 0.08));
         st.score += gained;
         A.correct(st.combo);
         FX.burst(stage, stage.w / 2, stage.h * 0.5, FX.PALETTE.good, 26, 320);
@@ -278,6 +281,13 @@
       A.stopHeartbeat();
       if (won) {
         st.score += Math.round(st.vitals * 26);
+        /* A clean run is every step right. Worth its own commendation because
+           an emergency sequence punishes a wrong turn twice - once in vitals
+           and once in the time it costs to recover. */
+        if (st.answered && st.right === st.answered) {
+          var bs = NG.store.get().stats;
+          bs.cleanBosses = (bs.cleanBosses || 0) + 1;
+        }
         A.promote();
         banner.show('STABILISED', boss.name + ' resolved', 'banner-code', 2000);
       } else if (!quit) {
@@ -298,11 +308,14 @@
         seconds: (performance.now() - st.startedAt) / 1000,
         quit: !!quit,
         days: boss.days.length,
-        xp: Math.round(st.score / 10)
+        xp: st.xp
       };
       NG.store.recordRun(summary);
       NG.store.touchStreak();
-      summary.promotion = NG.store.addXp(summary.xp);
+      /* XP was banked answer by answer, so the summary reports rather than
+         awards - paying it again here would double every run. */
+      summary.promotion = st.promotion || null;
+      summary.commendations = NG.commend.check();
       var delay = quit ? 0 : 900;
       setTimeout(function () {
         cleanup();

@@ -70,6 +70,62 @@ blueprint code, and the scheduler surfaces what you are worst at.
 | **Attitude** | 0.466 → intention | One coherent identity — see section 3 — rather than generic badges stapled to a quiz. |
 | **Socialness** | 0.472 → usefulness | Exportable profile codes that can be carried between browsers or handed to someone studying the same guide. Deliberately offline: an account system would cost more ease of use than the socialness is worth. |
 
+### The reward economy
+
+The mechanics above serve engagement. What they pay out has to serve the
+studying, and for a long time it did not: XP was `score / 12`, and score came
+from speed, combo and tier. That is a coherent arcade economy, and as a study
+economy it is backwards. It pays most for answering fast, you answer fast on
+material you already know, and so the reward gradient pointed away from
+everything in section 2 — the overdue queue, the interleaved session, the cards
+that keep lapsing.
+
+So an answer is priced by what it did to the card rather than by how quickly it
+was typed. Measured, on a ten-second window:
+
+| What happened | XP |
+| --- | --- |
+| Correct, not due yet | 12 |
+| Due — the scheduler had been waiting | 19 |
+| Due by a fortnight | 31 |
+| Recovered — right after having been wrong | 35 |
+| Leech broken — right after five or more failures | 45 |
+| Wrong, explanation read | 3 |
+
+Two properties matter more than the numbers. **Speed is a garnish**: the same
+due card is 19 answered fast and 16 answered slowly, a spread of about a fifth,
+where the old model let speed dominate outright. And **the hard thing pays about
+four times the easy thing**, so the gradient now points at the queue. The smoke
+test asserts that ordering rather than the values, because the values will drift
+and the ordering is the design.
+
+**A wrong answer pays.** Not much, but not nothing. You attempted retrieval and
+then read a complete explanation, which is exactly the study event section 2
+says is most valuable, and a system that pays zero for it teaches you to
+abandon a losing run — the runs with the most to learn from. It also removes any
+reason to guess-and-quit rather than think.
+
+**The reward arrives in the moment, labelled.** It used to be handed over once,
+on the results screen, as a single number with no account of where it came
+from - so the moment you did something worth rewarding and the moment you heard
+about it were minutes apart. Pricing per answer is pointless if you only ever
+see the total.
+
+**Today's rounds** exists because a day streak on its own counts days you opened
+the app, which is attendance, not study. The target is drawn once a day from
+what the scheduler says is owed and is then fixed, so it is reachable rather
+than receding as the queue refills — and it sits in the top bar next to the
+rank, because "am I done today" is standing context.
+
+**Commendations** are the one place a badge system earns its keep, provided each
+one is hard for a reason connected to passing: break ten leeches, take a chapter
+to 80%, localise to all seventeen sites rather than the four you find easy, hold
+an emergency without a miss, reach 70% across eight blueprint areas. Locked ones
+show progress, because a locked badge with a bar is a goal and a locked badge
+without one is a mystery. They are computed from the profile rather than
+accumulated as you play, so they cannot drift out of sync with it and an
+imported profile arrives with whatever it already earned.
+
 The one place the evidence was *not* followed: socialness has real support
 (0.472 → usefulness, 0.279 → intention), and leaderboards would serve it better than
 profile codes. That was traded away to keep the zero-install property, since ease of
@@ -328,6 +384,24 @@ explanation.
   from another table with an identical header signature; 134 candidate items were
   dropped at build time for having no plausible siblings.
 - **No leaderboards**, by the trade-off described above.
+- **On a small phone the playfield is a strip.** A complete explanation with a
+  line per wrong option needs most of a 360×640 screen, and the question wins
+  that fight every time — reading beats a thumbnail. The falling cases get what
+  is left (measured, 74–150px after the HUD was compacted), so the pods drop
+  their preview text and become tags with a clock. The mode still works; it is
+  less of a spectacle. Same trade in Lesion Lock, where the verdict panel takes
+  the whole screen and the map gives way to it entirely.
+- **The heaviest questions still scroll on the smallest phones.** The median
+  item is 212 characters of stem plus options and fits easily; the tail runs to
+  1,041, which is simply more text than a 360px column holds at a readable size.
+  Tightening the type for dense items moved the threshold from about 430
+  characters to about 510, which leaves roughly 1.5% of the set — 24 items —
+  needing a scroll to reach the fourth option. Those are also the items given
+  the longest windows, because the budget pays per wrapped line, so the clock is
+  not the thing that beats you there.
+- **The reward constants are reasoned, not tuned.** The ordering is asserted and
+  defensible; the exact values have never been calibrated against how real
+  players behave, because that would need play data the game does not collect.
 - **Coverage is exactly the guide's coverage.** The game is a lens on one document.
   If the guide is thin on a topic, so is the game — `make content` regenerates
   everything whenever the source changes.

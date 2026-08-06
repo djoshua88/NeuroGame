@@ -123,6 +123,33 @@
     });
     bar.appendChild(nav);
 
+    /* Today's objective rides in the bar, next to the rank, because it is the
+       same kind of thing: standing context you should be able to see from any
+       screen. Under the atlas it was below the fold on a laptop, which is a
+       strange place for the one number telling you whether you are done. */
+    var goal = S.get().goal;
+    if (goal && goal.day === U.todayStamp() && goal.target) {
+      var done = Math.min(goal.done, goal.target);
+      var pip = U.el('button', 'goalpip' + (goal.claimed ? ' is-done' : ''));
+      pip.type = 'button';
+      pip.title = "Today's rounds";
+      var pipText = U.el('span', 'goalpip-text');
+      pipText.appendChild(U.el('span', 'goalpip-label', 'ROUNDS'));
+      pipText.appendChild(
+        U.el('span', 'goalpip-count', goal.claimed ? 'DONE' : done + '/' + goal.target)
+      );
+      var pipTrack = U.el('span', 'goalpip-track');
+      var pipFill = U.el('span', 'goalpip-fill');
+      pipFill.style.width = Math.round((done / goal.target) * 100) + '%';
+      pipTrack.appendChild(pipFill);
+      pipText.appendChild(pipTrack);
+      pip.appendChild(pipText);
+      pip.addEventListener('click', function () {
+        UI.go('ward');
+      });
+      bar.appendChild(pip);
+    }
+
     var rank = S.rank();
     var rankBox = U.el('button', 'rankbox');
     rankBox.type = 'button';
@@ -449,6 +476,82 @@
   // WARD (home)
   // ------------------------------------------------------------------
 
+  /* Today's objective.
+
+     A day streak on its own counts days you opened the app. This is the thing
+     it is a streak *of*: a number of cards taken from what the scheduler
+     actually says is owed, fixed once a day so finishing it is reachable
+     rather than receding as the queue refills. */
+  function goalStrip(due) {
+    var goal = S.goal(due.due + Math.min(due.fresh, 10));
+    var done = Math.min(goal.done, goal.target);
+    var frac = goal.target ? done / goal.target : 1;
+    var box = U.el('div', 'goal' + (goal.claimed ? ' is-done' : ''));
+
+    var head = U.el('div', 'goal-head');
+    head.appendChild(U.el('span', 'goal-kicker', "TODAY'S ROUNDS"));
+    head.appendChild(
+      U.el(
+        'span',
+        'goal-count',
+        goal.claimed ? 'COMPLETE' : done + ' / ' + goal.target + ' cards'
+      )
+    );
+    box.appendChild(head);
+
+    var track = U.el('div', 'goal-track');
+    var fill = U.el('div', 'goal-fill');
+    fill.style.width = Math.round(frac * 100) + '%';
+    track.appendChild(fill);
+    box.appendChild(track);
+
+    var streak = S.get().streak.count || 0;
+    box.appendChild(
+      U.el(
+        'div',
+        'goal-sub',
+        goal.claimed
+          ? 'Done for today. ' + U.plural(streak, 'day') + ' in a row.'
+          : 'Any mode counts. ' + U.plural(streak, 'day') + ' in a row so far.'
+      )
+    );
+    return box;
+  }
+
+  /* Commendations, earned and not. Locked ones show their progress rather than
+     hiding behind a question mark: a locked badge with a bar is a goal, a
+     locked badge without one is a mystery. */
+  function commendShelf() {
+    var rows = NG.commend.all();
+    var box = U.el('section', 'commend');
+    var head = U.el('div', 'commend-head');
+    var earnedN = rows.filter(function (r) {
+      return r.done;
+    }).length;
+    head.appendChild(U.el('h2', 'commend-title', 'Commendations'));
+    head.appendChild(U.el('span', 'commend-count', earnedN + ' of ' + rows.length));
+    box.appendChild(head);
+
+    var grid = U.el('div', 'commend-grid');
+    rows.forEach(function (row) {
+      var card = U.el('div', 'commend-card' + (row.done ? ' is-earned' : ''));
+      card.appendChild(U.el('div', 'commend-name', row.name));
+      card.appendChild(U.el('div', 'commend-what', row.what));
+      if (!row.done) {
+        var track = U.el('div', 'commend-track');
+        var fill = U.el('div', 'commend-fill');
+        fill.style.width = Math.round(row.progress * 100) + '%';
+        track.appendChild(fill);
+        card.appendChild(track);
+      } else {
+        card.appendChild(U.el('div', 'commend-on', row.on || 'earned'));
+      }
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+    return box;
+  }
+
   function screenWard(host) {
     var items = NG.deck.all();
     var sch = schedule();
@@ -521,6 +624,8 @@
     });
     strip.appendChild(roundsBtn);
     page.appendChild(strip);
+
+    page.appendChild(goalStrip(due));
 
     // The controls come before the settings: what you came to do should be
     // the first thing on the panel, not the third.
@@ -985,6 +1090,23 @@
     );
     stats.appendChild(stat('Day streak', String(profile.streak.count || 0), 'Best combo ' + profile.stats.bestCombo));
     stats.appendChild(stat('Due now', String(due.due), U.plural(due.fresh, 'card') + ' unseen'));
+    /* The two numbers that say whether the scheduler is being used rather than
+       out-run. Cards cleared on time, and cards that had beaten you five times
+       and then did not. */
+    stats.appendChild(
+      stat(
+        'Queue cleared',
+        U.commas(profile.stats.dueCleared || 0),
+        'cards answered when due'
+      )
+    );
+    stats.appendChild(
+      stat(
+        'Leeches broken',
+        String(profile.stats.leechesBroken || 0),
+        'recovered after five failures'
+      )
+    );
     stats.appendChild(
       stat(
         'Emergencies',
@@ -993,6 +1115,8 @@
       )
     );
     page.appendChild(stats);
+
+    page.appendChild(commendShelf());
 
     // Blueprint coverage, aggregated per ABPN code. A day is tagged with a
     // semicolon-separated list ("22b Vascular; 22d Neuro-oncology; 22e
@@ -1147,6 +1271,24 @@
       promo.appendChild(U.el('div', 'promotion-name', summary.promotion.name));
       promo.appendChild(U.el('div', 'promotion-tag', summary.promotion.tag));
       page.appendChild(promo);
+    }
+
+    /* Anything earned during the run gets its moment here, since the float that
+       announced it mid-run was competing with a falling case at the time. */
+    if (summary.commendations && summary.commendations.length) {
+      var won = U.el('div', 'promotion promotion-commend');
+      won.appendChild(
+        U.el(
+          'div',
+          'promotion-kicker',
+          summary.commendations.length > 1 ? 'COMMENDATIONS' : 'COMMENDATION'
+        )
+      );
+      summary.commendations.forEach(function (row) {
+        won.appendChild(U.el('div', 'promotion-name', row.name));
+        won.appendChild(U.el('div', 'promotion-tag', row.what));
+      });
+      page.appendChild(won);
     }
 
     // What this run moved

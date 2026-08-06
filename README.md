@@ -83,7 +83,60 @@ it.
 Set **Reading pace** on the ward — Relaxed, Standard or Brisk — to scale every
 window at once. Measured end to end in a real browser, a Standard question stays
 *answerable* for roughly 9–11 seconds on a typical item, floored at five and
-stretching past twenty for a full case vignette; Relaxed is half again as long.
+stretching past thirty for a full case vignette; Relaxed is half again as long.
+
+**The window is priced off the layout, not just the text.** Ending a line and
+finding the start of the next one costs a return sweep and a re-fixation, and
+that cost is per line rather than per character — so the same 130-character stem
+is one line on a desktop and five on a phone, same characters, five times the
+sweeps. Counting characters alone quietly charged a phone the desktop price.
+The budget now measures the column the question actually renders into and pays
+for the wrapping, which is worth about three extra seconds on a handset.
+
+## Rewards
+
+**XP is paid for retention, not for reflexes.** It used to be `score ÷ 12`, and
+score came from speed and combo — a perfectly good arcade economy and a bad
+study one, because it paid most for answering fast, and you answer fast on
+material you already know. The scheduler was doing the actual work and none of
+it was worth anything.
+
+Each answer is now priced by what it did to the card, and the XP lands in the
+moment with a label saying which:
+
+| What happened | XP |
+| --- | --- |
+| Correct, card not due yet | 12 |
+| **DUE CLEARED** — the scheduler had been waiting on it | 19 |
+| **DUE CLEARED**, a fortnight overdue | 31 |
+| **RECOVERED** — right, after having got it wrong before | 35 |
+| **LEECH BROKEN** — right, after failing it five times or more | 45 |
+| Wrong, explanation read | 3 |
+
+Speed survives as a modest multiplier: the same due card answered fast is worth
+19 against 16 answered slowly. So the hard work pays roughly four times what a
+quick win on an easy card does, and the test asserts that ordering rather than
+just checking nothing crashed.
+
+A wrong answer paying anything is deliberate. You attempted retrieval and then
+read a complete explanation, which is a real study event — and a system that
+pays nothing for it teaches you to abandon a run you are losing, which are
+exactly the runs with the most to learn from.
+
+**Today's rounds** turns the day streak into a streak *of* something. A target
+is taken once a day from what the scheduler says is actually owed and does not
+move as the queue refills, so finishing is reachable rather than receding. It
+rides in the top bar next to your rank, because whether you are done today is
+standing context, not something to go looking for.
+
+**Commendations** are earned against real study milestones rather than
+attendance — break ten leeches, take a chapter to 80% recall, localise
+correctly to all seventeen sites, clear an emergency without a wrong answer,
+reach 70% across eight ABPN blueprint areas. Locked ones show their progress,
+because a locked badge with a bar is a goal and a locked badge without one is a
+mystery.
+
+![Progress: queue cleared and leeches broken alongside recall, and the commendation shelf with locked badges showing how far along they are](docs/media/rewards.png)
 
 ## Choosing what you get drilled on
 
@@ -190,6 +243,13 @@ the pixels under each callout on the atlas so a mode lamp can never end up
 pointing at empty background, confirms the cabinet frame and its vitals strip
 are both actually drawing, and fails on any console error or layout overflow.
 
+For rewards it prices seven known card states and asserts the *ordering* —
+breaking a leech must beat a recovery, which must beat an overdue clearance,
+which must beat an easy answer, and a fast answer on an easy card must never
+beat a slow one on a due card. That is the property the old model got wrong, and
+it is not something a play-through would reliably stumble into: a random run
+will not serve you a leech.
+
 ## Design
 
 **The game runs inside a CRT arcade cabinet.** A moulded bezel, curved glass
@@ -233,7 +293,7 @@ desirable difficulty).
 index.html            unbundled entry point
 neurogame.html        single-file build (generated)
 content/              generated curriculum + game data
-js/                   engine (util, store, srs, pace, selection, audio, fx, ecg, deck, atlas, neuraxis, hud, quizpanel, ui)
+js/                   engine (util, store, srs, pace, reward, commend, selection, audio, fx, ecg, deck, atlas, neuraxis, hud, quizpanel, ui)
 js/modes/             triage, lesion, boss, rounds
 css/neurogame.css     the whole stylesheet
 tools/                parse_guide.py, build_items.py, bundle.py, smoke.mjs

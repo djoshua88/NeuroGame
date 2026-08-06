@@ -84,7 +84,9 @@
       chosen: null,
       over: false,
       startedAt: performance.now(),
-      seenDays: {}
+      seenDays: {},
+      xp: 0,
+      promotion: null
     };
 
     function refreshHud() {
@@ -154,20 +156,22 @@
       st.answered++;
       st.index++;
 
-      NG.srs.review(st.current.item, correct, elapsed, st.budget);
+      var paid = NG.reward.answer(st.current.item, correct, elapsed, st.budget);
       drawer.report(correct);
 
       var target = NX.center(layout, st.current.node);
+      NG.reward.bank(st, paid, stage, target.x, target.y);
 
       if (correct) {
         st.right++;
         st.streak++;
         if (st.streak > st.bestStreak) st.bestStreak = st.streak;
-        var speedFrac = U.clamp(1 - elapsed / st.budget, 0, 1);
+        // Which sites you can actually localise to, for the whole-neuraxis
+        // commendation - four easy ones repeated is not the same as covering it.
+        var seenSites = NG.store.get().stats.sites;
+        seenSites[st.current.node] = (seenSites[st.current.node] || 0) + 1;
         var perfect = elapsed < 2200;
-        var gained = Math.round(
-          (140 + speedFrac * 200 + st.current.tier * 25) * (1 + Math.min(st.streak, 12) * 0.09)
-        );
+        var gained = Math.round(paid.base * (1 + Math.min(st.streak, 12) * 0.09));
         if (perfect) gained = Math.round(gained * 1.35);
         st.score += gained;
         A.correct(st.streak);
@@ -373,11 +377,14 @@
         completed: !!completed,
         quit: !!quit,
         days: Object.keys(st.seenDays).length,
-        xp: Math.round(st.score / 12)
+        xp: st.xp
       };
       NG.store.recordRun(summary);
       NG.store.touchStreak();
-      summary.promotion = NG.store.addXp(summary.xp);
+      /* XP was banked answer by answer, so the summary reports rather than
+         awards - paying it again here would double every run. */
+      summary.promotion = st.promotion || null;
+      summary.commendations = NG.commend.check();
       cleanup();
       if (o.onExit) o.onExit(summary);
     }

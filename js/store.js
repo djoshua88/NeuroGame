@@ -35,9 +35,17 @@
         bestTriage: 0,
         bestLesion: 0,
         bossesCleared: {},
-        fastest: null
+        fastest: null,
+        dueCleared: 0,
+        leechesBroken: 0,
+        sites: {}, // lesion site id -> times localised correctly
+        cleanBosses: 0,
+        perfectRuns: 0
       },
       streak: { count: 0, last: null, days: [] },
+      goal: { day: null, target: 0, done: 0, claimed: false },
+      earned: {}, // commendation id -> date stamp it was earned
+
       settings: { sound: true, motion: true, reduced: false, hardcore: false }
     };
   }
@@ -141,6 +149,48 @@
     if (p.streak.days.length > 400) p.streak.days.shift();
     S.save();
     return p.streak;
+  };
+
+  /* ---- the daily objective --------------------------------------------
+
+     A streak that counts days you opened the app measures attendance. The
+     objective gives it something to be a streak *of*: a number of cards the
+     scheduler says are actually owed today, which is the only study target
+     that is neither arbitrary nor infinite. It is set once a day from the
+     queue and does not move when the queue does, so finishing is reachable
+     rather than receding. */
+  S.goal = function (dueToday) {
+    var p = S.load();
+    var today = U.todayStamp();
+    if (p.goal.day !== today) {
+      p.goal = {
+        day: today,
+        // Enough to matter, never more than a sitting; falls back to a plain
+        // study target on a day with nothing due.
+        target: U.clamp(Math.round(dueToday == null ? 15 : dueToday), 10, 40),
+        done: 0,
+        claimed: false
+      };
+      S.save();
+    }
+    return p.goal;
+  };
+
+  /* One answered card counts once, whatever mode it happened in. Returns the
+     goal if this answer completed it, so the caller can celebrate exactly
+     once. */
+  S.creditGoal = function () {
+    var p = S.load();
+    if (p.goal.day !== U.todayStamp()) return null;
+    if (p.goal.claimed) return null;
+    p.goal.done++;
+    if (p.goal.done >= p.goal.target) {
+      p.goal.claimed = true;
+      S.save(true);
+      return p.goal;
+    }
+    S.save();
+    return null;
   };
 
   // ---- run history -----------------------------------------------------

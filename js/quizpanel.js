@@ -86,6 +86,15 @@
     this.stem.textContent = prepared.stem;
     this.stem.className = 'qpanel-stem' + (prepared.stem.length > 190 ? ' is-long' : '');
 
+    /* Flag the heavy tail. Half the guide's items are around 210 characters all
+       in, but about one in twenty runs past 400 and a handful reach a thousand -
+       and on a phone that is the difference between reading the fourth option
+       and scrolling for it while the clock runs. The stylesheet tightens the
+       type for these, and only on the screens where it matters. */
+    var load = prepared.stem.length;
+    for (var q = 0; q < prepared.options.length; q++) load += prepared.options[q].length;
+    this.root.classList.toggle('is-dense', load > 380);
+
     U.clear(this.options);
     this.buttons = [];
     var self = this;

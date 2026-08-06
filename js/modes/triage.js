@@ -41,6 +41,10 @@
 
   var POD_W = 268;
   var POD_H = 96;
+  /* Below this the pod stops being a case card and becomes a tag: there is not
+     room for a preview, and the panel underneath is showing the same words at a
+     readable size anyway. */
+  var COMPACT_STAGE = 210;
 
   function Pod(prepared, lane, seq) {
     this.p = prepared;
@@ -128,17 +132,35 @@
       spawnIn: 0.35,
       over: false,
       startedAt: performance.now(),
-      seenDays: {}
+      seenDays: {},
+      xp: 0,
+      promotion: null
     };
 
     function maxPods() {
       return Math.min(4, 1 + Math.floor(st.wave / 2));
     }
+    /* How tall a pod is, and how much room is kept below the crash line for
+       its label. Both were constants, and on a 360x640 phone the constants ate
+       the playfield: a 46px margin under an 83px stage left 37px of travel for
+       a 96px pod, so the case was clipped and the waiting-room and crash lines
+       were 28px apart. Everything here is now a fraction of what there is. */
+    function compact() {
+      return stage.h < COMPACT_STAGE;
+    }
+    function podH() {
+      return Math.max(34, Math.min(POD_H, stage.h * 0.3));
+    }
     function crashY() {
-      return stage.h - 46;
+      return stage.h - Math.min(46, Math.max(16, stage.h * 0.13));
     }
     function holdY() {
-      return crashY() * HOLD_FRACTION;
+      /* The hold line is normally halfway down, but it also has to leave the
+         focused case an honest run at the crash line - otherwise on a short
+         stage a case is released a few pixels above the line it is falling
+         to and the descent reads as instantaneous. */
+      var cy = crashY();
+      return Math.min(cy * HOLD_FRACTION, cy - podH() * 0.75);
     }
     /* Waves squeeze the window only gently, and never past a readable floor.
        Real escalation comes from more cases queued at once. */
@@ -209,9 +231,13 @@
         best.focused = true;
         best.budget = budgetFor(best.p);
         best.left = best.budget;
-        // Whatever distance is left gets covered in exactly the window this
-        // case is owed, wherever it sits in the queue.
-        best.startY = best.y;
+        /* Whatever distance is left gets covered in exactly the window this
+           case is owed, wherever it sits in the queue - but never from above
+           the top edge. A case can be promoted while it is still entering, and
+           on a short stage that meant the first second of your own window was
+           spent watching a pod you could not see yet. */
+        best.startY = Math.max(best.y, podH() / 2 + 4);
+        best.y = best.startY;
       }
       panel.show(best.p, onAnswer);
     }
@@ -227,11 +253,14 @@
       var prepared = pod.p;
       var correct = index === prepared.correct;
 
-      // Grade against the window this case actually got, not a fresh
-      // recomputation - the wave may have advanced since it was focused.
-      NG.srs.review(prepared.item, correct, elapsed, pod.budget || budgetFor(prepared));
+      /* Grade against the window this case actually got, not a fresh
+         recomputation - the wave may have advanced since it was focused. */
+      var paid = NG.reward.answer(
+        prepared.item, correct, elapsed, pod.budget || budgetFor(prepared)
+      );
       st.answered++;
       drawer.report(correct);
+      NG.reward.bank(st, paid, stage, podX(pod), pod.y);
 
       var px = podX(pod);
       var py = pod.y;
@@ -242,10 +271,7 @@
         if (st.combo > st.bestCombo) st.bestCombo = st.combo;
         st.stabilised++;
 
-        var speedFrac = U.clamp(1 - elapsed / (pod.budget || budgetFor(prepared)), 0, 1);
-        var gained = Math.round(
-          (100 + speedFrac * 150 + prepared.tier * 20) * comboMult() * (st.codeNeuro > 0 ? 2 : 1)
-        );
+        var gained = Math.round(paid.base * comboMult() * (st.codeNeuro > 0 ? 2 : 1));
         st.score += gained;
         st.adrenaline = U.clamp(st.adrenaline + 9 + Math.min(st.combo, 10), 0, 100);
 
@@ -479,7 +505,8 @@
     function drawPods(ctx) {
       var cy = crashY();
       var w = podWidth();
-      var h = POD_H;
+      var h = podH();
+      var tight = compact();
       for (var i = 0; i < st.pods.length; i++) {
         var pod = st.pods[i];
         var x = podX(pod);
@@ -525,14 +552,15 @@
           ctx.stroke();
         }
 
-        var pad = 13;
+        var pad = tight ? 9 : 13;
         var left = x - w / 2 + pad;
+        var top = y - h / 2;
 
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillStyle = color;
         ctx.font = '800 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.fillText('DAY ' + U.pad2(pod.p.day), left, y - h / 2 + 10);
+        ctx.fillText('DAY ' + U.pad2(pod.p.day), left, top + (tight ? 7 : 10));
 
         ctx.textAlign = 'right';
         ctx.font = '700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -540,38 +568,48 @@
           // Seconds left, so the window is a number you can plan against
           // rather than a bar you have to eyeball.
           ctx.fillStyle = urgency > 0.72 ? FX.PALETTE.bad : 'rgba(209,247,224,0.6)';
-          ctx.fillText(Math.ceil(pod.left / 1000) + 's', x + w / 2 - pad, y - h / 2 + 10);
+          ctx.fillText(
+            Math.ceil(pod.left / 1000) + 's', x + w / 2 - pad, top + (tight ? 7 : 10)
+          );
         } else {
           ctx.fillStyle = 'rgba(209,247,224,0.42)';
-          ctx.fillText('WAITING', x + w / 2 - pad, y - h / 2 + 10);
+          ctx.fillText('WAITING', x + w / 2 - pad, top + (tight ? 7 : 10));
         }
 
         /* A two-line preview of the case, so the pod is the case and not a
            token. Both lines are set identically: an earlier version dimmed the
            second one, which over a scanline overlay read as a rendering fault
-           rather than as hierarchy. */
-        ctx.textAlign = 'left';
-        var previewFont = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.font = previewFont;
-        var label = pod.p.lead || pod.p.stem;
-        var lines = FX.wrap(ctx, label, w - pad * 2, previewFont);
-        ctx.fillStyle = '#ffffff';
-        // A little bloom under the type, so it survives the scanlines.
-        ctx.shadowColor = 'rgba(0,0,0,0.9)';
-        ctx.shadowBlur = 4;
-        ctx.fillText(lines[0] || '', left, y - h / 2 + 29);
-        if (lines[1]) {
-          var second = lines[2] ? lines[1].replace(/\s+\S*$/, '') + '…' : lines[1];
-          ctx.fillText(second, left, y - h / 2 + 47);
+           rather than as hierarchy.
+
+           On a short stage there is no room for it, and no need either - the
+           panel below is showing the same words at a size you can actually
+           read. The pod falls back to being a tag with a clock. */
+        if (!tight) {
+          ctx.textAlign = 'left';
+          var previewFont = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.font = previewFont;
+          var label = pod.p.lead || pod.p.stem;
+          var lines = FX.wrap(ctx, label, w - pad * 2, previewFont);
+          ctx.fillStyle = '#ffffff';
+          // A little bloom under the type, so it survives the scanlines.
+          ctx.shadowColor = 'rgba(0,0,0,0.9)';
+          ctx.shadowBlur = 4;
+          ctx.fillText(lines[0] || '', left, top + 29);
+          if (lines[1]) {
+            var second = lines[2] ? lines[1].replace(/\s+\S*$/, '') + '…' : lines[1];
+            ctx.fillText(second, left, top + 47);
+          }
+          ctx.shadowBlur = 0;
         }
-        ctx.shadowBlur = 0;
 
         // vitals bar
         var barW = w - pad * 2;
+        var barH = tight ? 4 : 5;
+        var barY = y + h / 2 - (tight ? 10 : 17);
         ctx.fillStyle = 'rgba(209,247,224,0.14)';
-        ctx.fillRect(left, y + h / 2 - 17, barW, 5);
+        ctx.fillRect(left, barY, barW, barH);
         ctx.fillStyle = color;
-        ctx.fillRect(left, y + h / 2 - 17, barW * (1 - urgency), 5);
+        ctx.fillRect(left, barY, barW * (1 - urgency), barH);
 
         ctx.restore();
       }
@@ -599,6 +637,13 @@
       stage.timeScale = 1;
       A.stopHeartbeat();
       if (!quit) A.defeat();
+      /* A run finished with every life intact and nothing missed. Deliberately
+         not "a high score" - a score commendation would reward playing the
+         easy chapters, this rewards not letting a case arrest. */
+      if (!quit && st.lives === LIVES && st.answered >= 10 && st.right === st.answered) {
+        var ts = NG.store.get().stats;
+        ts.perfectRuns = (ts.perfectRuns || 0) + 1;
+      }
       var seconds = (performance.now() - st.startedAt) / 1000;
       var summary = {
         mode: 'triage',
@@ -612,11 +657,14 @@
         seconds: seconds,
         quit: !!quit,
         days: Object.keys(st.seenDays).length,
-        xp: Math.round(st.score / 12)
+        xp: st.xp
       };
       NG.store.recordRun(summary);
       NG.store.touchStreak();
-      summary.promotion = NG.store.addXp(summary.xp);
+      /* XP was banked answer by answer, so the summary reports rather than
+         awards - paying it again here would double every run. */
+      summary.promotion = st.promotion || null;
+      summary.commendations = NG.commend.check();
       cleanup();
       if (o.onExit) o.onExit(summary);
     }
