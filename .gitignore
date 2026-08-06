@@ -8,3 +8,12 @@ content/gamedata.json
 
 node_modules/
 .DS_Store
+
+# Generated builds. `make bundle` writes neurogame.html (committed, it is the
+# thing you open) and build/neurogame-artifact.html (a body-only variant for
+# hosting, regenerate on demand).
+build/
+
+# Python bytecode from importing the build tools during checks.
+__pycache__/
+*.pyc

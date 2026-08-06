@@ -14,8 +14,10 @@
 
   var RUN_LENGTH = 20;
   var MISSES_ALLOWED = 3;
-  var REVEAL_RIGHT = 1500;
-  var REVEAL_WRONG = 3600;
+  /* No verdict is on a clock, right or wrong. It names the region the finding
+     actually localises to and what every other option would have been, which
+     is the entire point of the mode - and worth reading whether or not you
+     clicked the right site. */
 
   function start(host, opts) {
     var o = opts || {};
@@ -78,12 +80,13 @@
       current: null,
       timer: 0,
       budget: 0,
-      revealIn: 0,
       hover: null,
       chosen: null,
       over: false,
       startedAt: performance.now(),
-      seenDays: {}
+      seenDays: {},
+      xp: 0,
+      promotion: null
     };
 
     function refreshHud() {
@@ -95,9 +98,19 @@
     }
 
     function budgetFor(prepared) {
-      // Tighter as the streak climbs: staying hot has to cost something.
-      var base = 6200 + prepared.tier * 1200;
-      return Math.max(3200, base - Math.min(st.streak, 8) * 260);
+      // Scaled by the finding's reading load, then tightened slightly as the
+      // streak climbs - staying hot should cost something, but never enough to
+      // make the finding unreadable.
+      var streakSqueeze = 1 - Math.min(st.streak, 8) * 0.025; // 1.0 -> 0.8
+      return NG.pace.budgetMs(prepared, streakSqueeze, 5);
+    }
+
+    /* Leave the verdict. Only ever reached from the player - SPACE or the
+       Continue button - because nothing dismisses it on a timer. */
+    function advance() {
+      if (st.phase !== 'revealing') return;
+      if (st.misses >= MISSES_ALLOWED) finish(false);
+      else nextCase();
     }
 
     function nextCase() {
@@ -113,6 +126,12 @@
       st.current = prepared;
       st.seenDays[prepared.day] = true;
       st.phase = 'asking';
+      /* Every finding is asked from the same angle. Whatever the last verdict
+         turned the model to, or wherever the player dragged it, it eases back
+         before the next one appears - otherwise two runs of the same item are
+         not the same question. */
+      NX.spin(false);
+      NX.home();
       st.chosen = null;
       st.budget = budgetFor(prepared);
       st.timer = st.budget / 1000;
@@ -137,20 +156,22 @@
       st.answered++;
       st.index++;
 
-      NG.srs.review(st.current.item, correct, elapsed, st.budget);
+      var paid = NG.reward.answer(st.current.item, correct, elapsed, st.budget);
       drawer.report(correct);
 
       var target = NX.center(layout, st.current.node);
+      NG.reward.bank(st, paid, stage, target.x, target.y);
 
       if (correct) {
         st.right++;
         st.streak++;
         if (st.streak > st.bestStreak) st.bestStreak = st.streak;
-        var speedFrac = U.clamp(1 - elapsed / st.budget, 0, 1);
+        // Which sites you can actually localise to, for the whole-neuraxis
+        // commendation - four easy ones repeated is not the same as covering it.
+        var seenSites = NG.store.get().stats.sites;
+        seenSites[st.current.node] = (seenSites[st.current.node] || 0) + 1;
         var perfect = elapsed < 2200;
-        var gained = Math.round(
-          (140 + speedFrac * 200 + st.current.tier * 25) * (1 + Math.min(st.streak, 12) * 0.09)
-        );
+        var gained = Math.round(paid.base * (1 + Math.min(st.streak, 12) * 0.09));
         if (perfect) gained = Math.round(gained * 1.35);
         st.score += gained;
         A.correct(st.streak);
@@ -161,7 +182,7 @@
           FX.float(stage, target.x, target.y - 64, 'PERFECT LOCK', FX.PALETTE.accent, 15, 42);
         }
         stage.kick(0.4);
-        st.revealIn = REVEAL_RIGHT / 1000;
+
       } else {
         st.streak = 0;
         st.misses++;
@@ -172,12 +193,13 @@
         }
         FX.ring(stage, target.x, target.y, FX.PALETTE.warn, 170, 0.9, 3);
         stage.kick(0.9);
-        st.revealIn = REVEAL_WRONG / 1000;
       }
 
+      /* Nothing left to click, so the model turns and tucks itself into
+         whatever the explanation leaves it, showing the site it is naming. */
+      NX.spin(true);
       showVerdict(correct, nodeId);
       refreshHud();
-      if (st.misses >= MISSES_ALLOWED) st.revealIn = Math.max(st.revealIn, 2.4);
     }
 
     function showVerdict(correct, nodeId) {
@@ -186,10 +208,6 @@
       head.textContent = correct ? 'LOCKED' : nodeId ? 'WRONG SITE' : 'TIME OUT';
       verdict.appendChild(head);
 
-      var line = U.el('div', 'verdict-answer');
-      line.textContent = st.current.answer;
-      verdict.appendChild(line);
-
       if (!correct) {
         var target = U.el('div', 'verdict-target');
         target.textContent =
@@ -197,16 +215,40 @@
           (nodeId ? '   (you picked ' + NX.label(nodeId) + ')' : '');
         verdict.appendChild(target);
       }
-      if (st.current.why) verdict.appendChild(U.el('div', 'verdict-why', st.current.why));
-      var src = U.el('div', 'verdict-src');
-      src.textContent = 'Day ' + st.current.day + ' - ' + st.current.topic;
-      verdict.appendChild(src);
+      NG.explain(verdict, st.current);
+      var go = U.el('button', 'btn btn-primary btn-sm lesion-continue', 'Continue  (space)');
+      go.type = 'button';
+      go.addEventListener('click', function (evt) {
+        evt.preventDefault();
+        advance();
+      });
+      verdict.appendChild(go);
       verdict.hidden = false;
+
+      /* Measure rather than assume. A complete explanation is as tall as its
+         longest wrong-option line, so the room left over differs by item and
+         by viewport - the model has to be told, not given a constant that
+         happens to be right once.
+
+         Which way it gets out of the way depends on the shape of what is
+         left. On a wide screen the panel is pinned to one side and the model
+         keeps its full height beside it; on a narrow one it spans the width
+         and the model takes the strip above. Fitting the whole neuraxis into
+         that strip on a desktop is what the first version did, and it turned
+         the reveal into a thumbnail. */
+      var vr = verdict.getBoundingClientRect();
+      var cr = canvas.getBoundingClientRect();
+      if (!cr.width || !cr.height) return;
+      var freeW = (vr.left - cr.left - 16) / cr.width;
+      var freeH = (vr.top - cr.top - 14) / cr.height;
+      if (freeW >= 0.34) NX.frame({ x: 0, y: 0, w: freeW, h: 1 });
+      else NX.frame({ x: 0, y: 0, w: 1, h: freeH });
     }
 
     // ---- loop --------------------------------------------------------
     stage.start(function (dt, rawDt, ctx) {
       layout = NX.layout(stage);
+      FX.drawBench(ctx, stage);
       FX.drawGrid(ctx, stage, 44);
 
       if (st.phase === 'asking' && st.current) {
@@ -222,22 +264,18 @@
           }, 240);
         }
         if (st.timer <= 0) lock(null);
-      } else if (st.phase === 'revealing') {
-        st.revealIn -= rawDt;
-        if (st.revealIn <= 0) {
-          if (st.misses >= MISSES_ALLOWED) finish(false);
-          else nextCase();
-        }
       }
+      // A revealed verdict just waits; the map keeps drawing underneath it.
 
       var revealing = st.phase === 'revealing' && st.current;
       var missed = revealing && st.chosen !== st.current.node;
       NX.draw(ctx, stage, layout, {
+        dt: rawDt,
         hover: st.phase === 'asking' ? st.hover : null,
         correct: revealing && !missed ? st.current.node : null,
         wrong: missed && st.chosen ? st.chosen : null,
         reveal: missed ? st.current.node : null,
-        showLabels: true
+        showLabels: revealing ? 'hot' : true
       });
     });
 
@@ -247,13 +285,32 @@
       return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
     }
 
+    /* Pointer: a press that moves is an orbit, a press that does not is a
+       lock. The answer therefore commits on release rather than on press,
+       because until you let go the machine cannot know which one you meant. */
+    var drag = null;
+    var DRAG_SLOP = 5;
+
     var offMove = U.on(canvas, 'pointermove', function (evt) {
       var p = pointAt(evt);
+      if (drag) {
+        var dx = p.x - drag.x;
+        var dy = p.y - drag.y;
+        if (!drag.moved && Math.abs(dx) + Math.abs(dy) > DRAG_SLOP) drag.moved = true;
+        if (drag.moved) {
+          NX.orbit(dx, dy);
+          drag.x = p.x;
+          drag.y = p.y;
+          st.hover = null;
+          canvas.style.cursor = 'grabbing';
+        }
+        return;
+      }
       var node = NX.hitTest(layout, p.x, p.y);
       var id = node ? node.id : null;
       if (id !== st.hover) {
         st.hover = id;
-        canvas.style.cursor = id ? 'pointer' : 'default';
+        canvas.style.cursor = id ? 'pointer' : 'grab';
       }
     });
 
@@ -261,11 +318,25 @@
       evt.preventDefault();
       A.unlock();
       var p = pointAt(evt);
+      drag = { x: p.x, y: p.y, startX: p.x, startY: p.y, moved: false };
+      if (canvas.setPointerCapture) canvas.setPointerCapture(evt.pointerId);
+    });
+
+    var offUp = U.on(canvas, 'pointerup', function (evt) {
+      var wasDrag = drag && drag.moved;
+      drag = null;
+      canvas.style.cursor = 'grab';
+      if (wasDrag) return;
+      var p = pointAt(evt);
       var node = NX.hitTest(layout, p.x, p.y);
       if (node) {
         A.select();
         lock(node.id);
       }
+    });
+
+    var offCancel = U.on(canvas, 'pointercancel', function () {
+      drag = null;
     });
 
     var offLeave = U.on(canvas, 'pointerleave', function () {
@@ -276,7 +347,7 @@
       if (evt.key === 'Escape') finish(false, true);
       if (evt.code === 'Space' && st.phase === 'revealing') {
         evt.preventDefault();
-        st.revealIn = 0.01;
+        advance();
       }
     });
     quitBtn.addEventListener('click', function () {
@@ -306,11 +377,14 @@
         completed: !!completed,
         quit: !!quit,
         days: Object.keys(st.seenDays).length,
-        xp: Math.round(st.score / 12)
+        xp: st.xp
       };
       NG.store.recordRun(summary);
       NG.store.touchStreak();
-      summary.promotion = NG.store.addXp(summary.xp);
+      /* XP was banked answer by answer, so the summary reports rather than
+         awards - paying it again here would double every run. */
+      summary.promotion = st.promotion || null;
+      summary.commendations = NG.commend.check();
       cleanup();
       if (o.onExit) o.onExit(summary);
     }
@@ -318,6 +392,8 @@
     function cleanup() {
       offMove();
       offDown();
+      offUp();
+      offCancel();
       offLeave();
       offKeys();
       stage.destroy();

@@ -6,18 +6,22 @@
   var U = NG.util;
   var FX = (NG.fx = {});
 
+  /* Matches the stylesheet's instrument palette: an amber-phosphor trace on
+     enamel, copper rules, bone text. Deliberately not green-on-black. */
   FX.PALETTE = {
-    bg: '#05070d',
-    grid: 'rgba(64,224,208,0.06)',
-    trace: '#3ef0a0',
-    traceDim: 'rgba(62,240,160,0.25)',
-    warn: '#ffb340',
-    bad: '#ff4d5e',
-    good: '#3ef0a0',
-    cool: '#4cc9f0',
-    ink: '#e8f2ff',
-    muted: '#7f93ad',
-    accent: '#b388ff'
+    bg: '#030807',
+    grid: 'rgba(38,240,240,0.07)',
+    trace: '#ffb326',
+    traceDim: 'rgba(255,179,38,0.3)',
+    warn: '#ffd07a',
+    bad: '#ff3838',
+    good: '#3ef080',
+    cool: '#26f0f0',
+    ink: '#d1f7e0',
+    muted: '#7d6f60',
+    accent: '#ffb326',
+    bone: '#d1f7e0',
+    enamel: '#16211f'
   };
 
   function Stage(canvas) {
@@ -80,6 +84,18 @@
   };
 
   Stage.prototype.step = function (rawDt) {
+    /* Re-measure whenever the box differs from what the backing store was
+       sized for. The window-resize listener is not enough: the question panel
+       below the stage changes height on every question - a one-line lookup
+       against a four-line vignette, and again when an explanation opens - and
+       until this was here the canvas kept its old backing size and CSS
+       squashed the whole playfield vertically. Descending cases came out
+       compressed and their text with them. */
+    var rect = this.canvas.getBoundingClientRect();
+    if (Math.round(rect.width) !== this.w || Math.round(rect.height) !== this.h) {
+      this.resize();
+    }
+
     var dt = rawDt * this.timeScale;
     this.time += dt;
     this.shake = Math.max(0, this.shake - rawDt * this.shakeDecay * Math.max(1, this.shake));
@@ -299,7 +315,7 @@
     var speed = o.speed || 0.55;
     var trace = new EkgTrace(stage.w);
     ctx.save();
-    ctx.strokeStyle = o.color || (health > 0.35 ? FX.PALETTE.traceDim : 'rgba(255,77,94,0.35)');
+    ctx.strokeStyle = o.color || (health > 0.35 ? FX.PALETTE.traceDim : 'rgba(255,56,56,0.35)');
     ctx.lineWidth = o.lineWidth || 2;
     ctx.beginPath();
     var step = 4;
@@ -311,6 +327,21 @@
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    ctx.restore();
+  };
+
+  /* Warm pool of light in the middle, darkening to the edges - the single
+     cheapest way to stop a large flat field reading as empty space. */
+  FX.drawBench = function (ctx, stage) {
+    var g = ctx.createRadialGradient(
+      stage.w / 2, stage.h * 0.42, Math.min(stage.w, stage.h) * 0.1,
+      stage.w / 2, stage.h * 0.42, Math.max(stage.w, stage.h) * 0.72
+    );
+    g.addColorStop(0, '#1b2825');
+    g.addColorStop(1, '#0b1211');
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, stage.w, stage.h);
     ctx.restore();
   };
 

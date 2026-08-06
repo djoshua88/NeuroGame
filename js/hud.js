@@ -53,6 +53,35 @@
     return wrap;
   };
 
+  /* The boss bar: a full-width crisis gauge under the HUD, named after the
+     emergency you are in. A crisis that has to be beaten down is the one thing
+     in the game that genuinely is a health bar, so it gets to look like one -
+     and putting it across the whole screen rather than in a chip is what makes
+     Code Neuro feel different from the other three modes before you answer a
+     single question. */
+  H.bossBar = function (name) {
+    var wrap = U.el('div', 'bosshp');
+    var head = U.el('div', 'bosshp-head');
+    var label = U.el('span', 'bosshp-name', name);
+    var num = U.el('span', 'bosshp-num', '');
+    head.appendChild(label);
+    head.appendChild(num);
+    var track = U.el('div', 'bosshp-track');
+    var fill = U.el('div', 'bosshp-fill');
+    track.appendChild(fill);
+    wrap.appendChild(head);
+    wrap.appendChild(track);
+    wrap.set = function (frac, text) {
+      var f = U.clamp(frac, 0, 1);
+      fill.style.width = f * 100 + '%';
+      num.textContent = text == null ? '' : text;
+      // The last stretch is where a run is won or lost; say so.
+      wrap.classList.toggle('is-critical', f > 0 && f <= 0.25);
+    };
+    wrap.set(1, '');
+    return wrap;
+  };
+
   H.lives = function (count) {
     var wrap = U.el('div', 'lives');
     wrap.setCount = function (n, max) {
@@ -96,18 +125,30 @@
     };
   };
 
-  /* Countdown ribbon shown while a revealed answer is on screen. */
-  H.readBar = function () {
+  /* The control that appears under the stage while an explanation is up.
+
+     It used to be a countdown that dismissed the explanation by itself after
+     1.5-3.4 seconds. That is nowhere near long enough to read a full one - the
+     fact, the rest of the row, and a line per wrong option - and there was
+     nothing to press, which flatly contradicts the rule the rest of the game
+     is built on: time pressure belongs on recall, never on reading why you
+     were wrong.
+
+     There is no timer left in it at all. Every reveal, right or wrong, waits
+     for the player - so this is just a button. */
+  H.readBar = function (onContinue) {
     var wrap = U.el('div', 'readbar');
-    var fill = U.el('div', 'readbar-fill');
-    var hint = U.el('div', 'readbar-hint', 'SPACE to continue');
-    wrap.appendChild(fill);
-    wrap.appendChild(hint);
-    wrap.set = function (frac) {
-      fill.style.width = U.clamp(1 - frac, 0, 1) * 100 + '%';
-    };
-    wrap.setHint = function (text) {
-      hint.textContent = text;
+    var btn = U.el('button', 'btn btn-primary btn-sm readbar-btn', 'Continue  (space)');
+    btn.type = 'button';
+    if (onContinue) {
+      btn.addEventListener('click', function (evt) {
+        evt.preventDefault();
+        onContinue();
+      });
+    }
+    wrap.appendChild(btn);
+    wrap.show = function () {
+      wrap.hidden = false;
     };
     return wrap;
   };

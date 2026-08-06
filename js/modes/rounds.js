@@ -43,10 +43,29 @@
     hudBar.appendChild(chipStreakDays);
     hudBar.appendChild(quitBtn);
 
+    /* What the last answer earned, and why. Daily Rounds has no canvas to
+       float it over, and it is the mode where the reason matters most - this
+       is the queue, so "DUE CLEARED" and "LEECH BROKEN" are the entire point
+       of being here. */
+    var earned = U.el('div', 'earned');
+    earned.hidden = true;
+    footer.appendChild(earned);
+
     var nextBtn = U.el('button', 'btn btn-primary', 'Continue  (space)');
     nextBtn.type = 'button';
     nextBtn.hidden = true;
     footer.appendChild(nextBtn);
+
+    function showEarned(paid) {
+      U.clear(earned);
+      var amount = U.el('span', 'earned-xp', '+' + paid.xp + ' XP');
+      earned.appendChild(amount);
+      paid.tags.forEach(function (tag) {
+        if (tag === 'LOGGED') return;
+        earned.appendChild(U.el('span', 'earned-tag', tag));
+      });
+      earned.hidden = false;
+    }
 
     var panel = new NG.QuizPanel(panelRoot, { compact: true });
 
@@ -99,7 +118,9 @@
       pearlsShown: 0,
       over: false,
       startedAt: performance.now(),
-      seenDays: {}
+      seenDays: {},
+      xp: 0,
+      promotion: null
     };
 
     function refreshHud() {
@@ -114,6 +135,7 @@
 
     function advance() {
       nextBtn.hidden = true;
+      earned.hidden = true;
       if (!queue.length) return finish();
 
       // Reward pearl between blocks, drawn from the guide's callout boxes.
@@ -134,9 +156,13 @@
       var prepared = st.current;
       if (!prepared) return;
       var correct = index === prepared.correct;
-      NG.srs.review(prepared.item, correct, elapsed, budgetFor(prepared));
+      var paid = NG.reward.answer(prepared.item, correct, elapsed, budgetFor(prepared));
       st.answered++;
       st.done++;
+      /* No stage in Daily Rounds - it is a page, not a playfield - so the
+         reward is banked without a float and the panel reports it instead. */
+      NG.reward.bank(st, paid, null);
+      showEarned(paid);
       if (correct) {
         st.right++;
         A.correct(st.right);
@@ -210,11 +236,14 @@
         seconds: (performance.now() - st.startedAt) / 1000,
         quit: !!quit,
         days: Object.keys(st.seenDays).length,
-        xp: st.right * 22
+        xp: st.xp
       };
       NG.store.recordRun(summary);
       NG.store.touchStreak();
-      summary.promotion = NG.store.addXp(summary.xp);
+      /* XP was banked answer by answer, so the summary reports rather than
+         awards - paying it again here would double every run. */
+      summary.promotion = st.promotion || null;
+      summary.commendations = NG.commend.check();
       cleanup();
       if (o.onExit) o.onExit(summary);
     }
