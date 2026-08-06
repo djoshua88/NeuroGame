@@ -111,10 +111,18 @@ cost something.
 **The explanation is never on a clock.** Every mode used to dismiss it by
 itself after 1.5–3.6 seconds, which is nowhere near enough to read one — the
 fact, the rest of the row, and a line per wrong option — and there was nothing
-to press. Wrong answers and timeouts now hold until you continue, in all three
-timed modes; only a correct answer auto-advances, and even that is scaled by
-the reading pace. The smoke test asserts it: answer wrong, wait six and a half
-seconds, and the explanation must still be there with a working control.
+to press. Every reveal in all three timed modes now waits behind a Continue
+button, indefinitely.
+
+An intermediate version let *correct* answers auto-advance on the theory that
+you already knew it and the arcade flow was worth more there. Two things were
+wrong with that. The explanation's most valuable part is the line per wrong
+option — the discrimination the item exists to teach — and that is worth
+reading whether or not you picked the key. And having one class of answer
+behave differently from the other is its own friction: you cannot form a habit
+around a control that is sometimes there. The smoke test asserts both cases:
+answer, wait six and a half seconds, and the explanation must still be on
+screen, unchanged, with a control that advances the run.
 
 **Elaborative feedback.** The first cut restated the key and called it an
 explanation, which taught nothing — playtest feedback was that the questions and

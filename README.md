@@ -47,11 +47,12 @@ being shown. Waves get harder by stacking more cases at once, never by making a
 case unreadable.
 
 **Nothing takes the explanation away from you.** The clock stops whenever one is
-on screen — descent, boss vitals, everything — and if you got it wrong or ran out
-of time it stays up until you press **Continue**, however long that takes. Only a
-*correct* answer moves on by itself, after a beat, because there you already knew
-it. Time pressure belongs on recall, not on reading why you were wrong; a game
-that charges you for the explanation teaches you to skip it.
+on screen — descent, boss vitals, everything — and it stays up until you press
+**Continue**, however long that takes. That is true of every answer, right or
+wrong: the discriminations for the other three options are worth reading whether
+or not you picked the key. Time pressure belongs on recall, not on reading why
+you were wrong; a game that charges you for the explanation teaches you to skip
+it.
 
 Set **Reading pace** on the ward — Relaxed, Standard or Brisk — to scale every
 window at once. Measured end to end in a real browser, a Standard question stays

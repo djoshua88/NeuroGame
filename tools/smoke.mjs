@@ -281,38 +281,43 @@ for (let i = 0; i < 12; i++) {
 log(`triage: answered ${triageAnswered}`);
 if (triageAnswered < 6) problems.push('triage answered too few: ' + triageAnswered);
 
-/* A wrong answer's explanation must wait for the player. This used to expire
-   on a 3.4s timer with nothing to press, which is the one thing the whole
-   design says must never happen: time pressure belongs on recall, not on
-   reading why you were wrong. */
-if (!(await page.locator('.page-results').count())) {
+/* No explanation may expire on a timer - right or wrong. These used to be
+   dismissed after 1.5s (correct) and 3.4s (wrong) with nothing to press, which
+   is the one thing the whole design says must never happen: time pressure
+   belongs on recall, not on reading why you were wrong. */
+async function assertHolds(page, correct) {
+  if (await page.locator('.page-results').count()) return;
   await page.waitForTimeout(700);
-  const wrongAnswered = await answerPanel(page, { correct: false });
-  if (wrongAnswered) {
-    const stemAtReveal = await page.evaluate(
-      () => (document.querySelector('.qpanel-stem') || {}).textContent
-    );
-    await page.waitForTimeout(6500);
-    const held = await page.evaluate(() => ({
-      verdict: !!document.querySelector('.qpanel-verdict'),
-      stem: (document.querySelector('.qpanel-stem') || {}).textContent,
-      button: !!document.querySelector('.readbar-btn')
-    }));
-    if (!held.verdict) problems.push('explanation auto-dismissed after a wrong answer');
-    if (held.stem !== stemAtReveal) problems.push('question advanced on its own after a wrong answer');
-    if (!held.button) problems.push('no continue control while an explanation is held');
-    log('wrong answer holds its explanation: ' + (held.verdict && held.button));
-    // and the button really advances
-    await page.click('.readbar-btn');
-    await page.waitForTimeout(500);
-    const moved = await page.evaluate(
-      () => (document.querySelector('.qpanel-stem') || {}).textContent
-    );
-    if (moved === stemAtReveal && !(await page.locator('.page-results').count())) {
-      problems.push('continue button did not advance the run');
-    }
+  if (!(await answerPanel(page, { correct }))) return;
+  const kind = correct ? 'correct' : 'wrong';
+  const stemAtReveal = await page.evaluate(
+    () => (document.querySelector('.qpanel-stem') || {}).textContent
+  );
+  await page.waitForTimeout(6500);
+  const held = await page.evaluate(() => ({
+    verdict: !!document.querySelector('.qpanel-verdict'),
+    stem: (document.querySelector('.qpanel-stem') || {}).textContent,
+    button: !!document.querySelector('.readbar-btn')
+  }));
+  if (!held.verdict) problems.push(`explanation auto-dismissed after a ${kind} answer`);
+  if (held.stem !== stemAtReveal) {
+    problems.push(`question advanced on its own after a ${kind} answer`);
+  }
+  if (!held.button) problems.push(`no continue control after a ${kind} answer`);
+  log(`${kind} answer holds its explanation: ` + (held.verdict && held.button));
+
+  // and the control really does advance the run
+  await page.click('.readbar-btn');
+  await page.waitForTimeout(600);
+  const moved = await page.evaluate(
+    () => (document.querySelector('.qpanel-stem') || {}).textContent
+  );
+  if (moved === stemAtReveal && !(await page.locator('.page-results').count())) {
+    problems.push(`continue button did not advance the run after a ${kind} answer`);
   }
 }
+await assertHolds(page, false);
+await assertHolds(page, true);
 
 /* The state of the question panel: what it is asking, and whether it is still
    accepting an answer. */

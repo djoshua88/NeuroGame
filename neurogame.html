@@ -1242,43 +1242,17 @@ button { font: inherit; color: inherit; }
 
 .banner-boss .banner-main { color: var(--alarm); text-shadow: 0 0 16px var(--alarm-glow); }
 
-/* The control that appears under the stage while an explanation is up. It
-   carries a real button now: the countdown alone used to dismiss the
-   explanation before it could be read, and there was nothing to press.
+/* The control that appears under the stage while an explanation is up. It is
+   only a button: nothing takes the explanation away on a timer, so there is no
+   countdown left to draw.
 
-   Kept to a compact pill rather than a full-width strip, because a bar
-   stretched across the bottom of the stage lands exactly on the crash line and
-   reads as part of the playfield. */
+   Positioned clear of the crash line at stage.h - 46, so it never covers the
+   one piece of furniture that tells you how much room a case has left. */
 .readbar {
   position: absolute;
-  /* Clear of the crash line at stage.h - 46, so the control never sits on
-     top of the one piece of furniture that tells you how much room is left. */
   left: 50%; bottom: 58px;
   transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px 8px 14px;
-  border: 1px solid var(--rule);
-  border-radius: 9px;
-  background: rgba(3, 8, 7, 0.94);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
   pointer-events: none;
-}
-.readbar-track {
-  width: 120px; height: 4px;
-  border-radius: 2px;
-  background: #0d211b;
-  overflow: hidden;
-}
-/* Nothing is running out while it holds, so there is nothing to show. */
-.readbar.is-hold .readbar-track { display: none; }
-.readbar-fill {
-  height: 100%;
-  width: 0%;
-  background: var(--amber);
-  box-shadow: 0 0 8px var(--amber-glow);
-  transition: width 0.1s linear;
 }
 .readbar-btn { pointer-events: auto; }
 
@@ -4425,22 +4399,19 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
     };
   };
 
-  /* The bar under the stage while an explanation is up.
+  /* The control that appears under the stage while an explanation is up.
 
      It used to be a countdown that dismissed the explanation by itself after
      1.5-3.4 seconds. That is nowhere near long enough to read a full one - the
-     fact, the rest of the row, and a line per wrong option - and it flatly
-     contradicts the rule the rest of the game is built on: time pressure
-     belongs on recall, never on reading why you were wrong.
+     fact, the rest of the row, and a line per wrong option - and there was
+     nothing to press, which flatly contradicts the rule the rest of the game
+     is built on: time pressure belongs on recall, never on reading why you
+     were wrong.
 
-     So it now carries a real button, and `hold` means it waits for you
-     indefinitely. Only a *correct* answer gets an auto-advance, because there
-     you already knew it and the arcade flow is worth more than the prose. */
+     There is no timer left in it at all. Every reveal, right or wrong, waits
+     for the player - so this is just a button. */
   H.readBar = function (onContinue) {
     var wrap = U.el('div', 'readbar');
-    var track = U.el('div', 'readbar-track');
-    var fill = U.el('div', 'readbar-fill');
-    track.appendChild(fill);
     var btn = U.el('button', 'btn btn-primary btn-sm readbar-btn', 'Continue  (space)');
     btn.type = 'button';
     if (onContinue) {
@@ -4449,18 +4420,9 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         onContinue();
       });
     }
-    wrap.appendChild(track);
     wrap.appendChild(btn);
-    wrap.set = function (frac) {
-      fill.style.width = U.clamp(1 - frac, 0, 1) * 100 + '%';
-    };
-    /* hold = nothing is counting down, so the track goes away entirely and
-       the control is just the button. */
-    wrap.show = function (hold) {
+    wrap.show = function () {
       wrap.hidden = false;
-      wrap.classList.toggle('is-hold', !!hold);
-      fill.style.width = '0%';
-      btn.textContent = hold ? 'Continue  (space)' : 'Next  (space)';
     };
     return wrap;
   };
@@ -4699,10 +4661,12 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
   var SPAWN_GAP = 1.7; // seconds between arrivals
   var WAVE_EVERY = 6; // stabilisations per wave
   var CODE_NEURO_TIME = 7;
-  /* How long a *correct* answer's explanation stays up before the run moves
-     on by itself, scaled by the reading pace. Wrong answers and timeouts do
-     not auto-advance at all - see H.readBar. */
-  var READ_RIGHT_MS = 2600;
+  /* No explanation is on a clock, right or wrong: the run freezes on the
+     reveal and waits for you. Correct answers used to slide past after a
+     couple of seconds on the theory that you already knew it, but the
+     discriminations for the wrong options are worth reading whether or not
+     you picked the key - and having one kind of answer behave differently is
+     its own small friction. */
   // A queued case drifts no further than this fraction of the way down, so it
   // can never reach the crash line before you have been able to read it.
   var HOLD_FRACTION = 0.5;
@@ -4794,9 +4758,6 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       seq: 0,
       focus: null,
       frozen: false,
-      reading: 0,
-      readingTotal: 0,
-      holding: false,
       spawnIn: 0.35,
       over: false,
       startedAt: performance.now(),
@@ -4943,26 +4904,20 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       }
 
       panel.reveal(index);
-      beginReading(correct ? READ_RIGHT_MS * NG.pace.get().mult : null);
+      beginReading();
       pod.answered = true;
       pod.correct = correct;
       refreshHud();
     }
 
-    /* ms = null holds the explanation until the player continues. */
-    function beginReading(ms) {
+    function beginReading() {
       st.frozen = true;
-      st.holding = ms == null;
-      st.reading = st.holding ? 0 : ms / 1000;
-      st.readingTotal = st.reading;
-      readBar.show(st.holding);
+      readBar.show();
     }
 
     function endReading() {
       if (!st.frozen) return;
       st.frozen = false;
-      st.holding = false;
-      st.reading = 0;
       readBar.hidden = true;
       var pod = st.focus;
       if (pod && pod.answered) {
@@ -5004,7 +4959,7 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         pod.answered = true;
         st.focus = null;
         panel.timeoutReveal();
-        beginReading(null);
+        beginReading();
       }
     }
 
@@ -5070,12 +5025,6 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         ctx.fillRect(0, 0, stage.w, stage.h);
         ctx.restore();
         refreshHud();
-      }
-
-      if (!st.holding && st.reading > 0) {
-        st.reading -= rawDt;
-        readBar.set(st.reading / st.readingTotal);
-        if (st.reading <= 0) endReading();
       }
 
       if (!st.frozen && !st.over) {
@@ -5348,10 +5297,10 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
 
   var RUN_LENGTH = 20;
   var MISSES_ALLOWED = 3;
-  /* A correct lock moves on by itself, scaled by reading pace. A wrong site or
-     a timeout holds until the player continues: that verdict names the region
-     it actually localises to, which is the entire point of the mode. */
-  var REVEAL_RIGHT = 2400;
+  /* No verdict is on a clock, right or wrong. It names the region the finding
+     actually localises to and what every other option would have been, which
+     is the entire point of the mode - and worth reading whether or not you
+     clicked the right site. */
 
   function start(host, opts) {
     var o = opts || {};
@@ -5414,7 +5363,6 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       current: null,
       timer: 0,
       budget: 0,
-      revealIn: 0,
       hover: null,
       chosen: null,
       over: false,
@@ -5438,11 +5386,10 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       return NG.pace.budgetMs(prepared, streakSqueeze, 5);
     }
 
-    /* Leave the verdict. Reached from the auto-advance after a correct lock,
-       from SPACE, and from the Continue button on a held verdict. */
+    /* Leave the verdict. Only ever reached from the player - SPACE or the
+       Continue button - because nothing dismisses it on a timer. */
     function advance() {
       if (st.phase !== 'revealing') return;
-      st.revealIn = 0;
       if (st.misses >= MISSES_ALLOWED) finish(false);
       else nextCase();
     }
@@ -5508,7 +5455,7 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
           FX.float(stage, target.x, target.y - 64, 'PERFECT LOCK', FX.PALETTE.accent, 15, 42);
         }
         stage.kick(0.4);
-        st.revealIn = (REVEAL_RIGHT * NG.pace.get().mult) / 1000;
+
       } else {
         st.streak = 0;
         st.misses++;
@@ -5519,13 +5466,8 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         }
         FX.ring(stage, target.x, target.y, FX.PALETTE.warn, 170, 0.9, 3);
         stage.kick(0.9);
-        st.revealIn = null;
       }
 
-      // Out of lives: hold, so the last verdict can actually be read. Decided
-      // *before* the verdict renders, because that is what puts the Continue
-      // button on it.
-      if (st.misses >= MISSES_ALLOWED) st.revealIn = null;
       showVerdict(correct, nodeId);
       refreshHud();
     }
@@ -5544,15 +5486,13 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
         verdict.appendChild(target);
       }
       NG.explain(verdict, st.current);
-      if (st.revealIn == null) {
-        var go = U.el('button', 'btn btn-primary btn-sm lesion-continue', 'Continue  (space)');
-        go.type = 'button';
-        go.addEventListener('click', function (evt) {
-          evt.preventDefault();
-          advance();
-        });
-        verdict.appendChild(go);
-      }
+      var go = U.el('button', 'btn btn-primary btn-sm lesion-continue', 'Continue  (space)');
+      go.type = 'button';
+      go.addEventListener('click', function (evt) {
+        evt.preventDefault();
+        advance();
+      });
+      verdict.appendChild(go);
       verdict.hidden = false;
     }
 
@@ -5575,12 +5515,8 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
           }, 240);
         }
         if (st.timer <= 0) lock(null);
-      } else if (st.phase === 'revealing' && st.revealIn != null) {
-        // null holds the verdict until the player continues; the map keeps
-        // drawing underneath either way, so this must not skip the frame.
-        st.revealIn -= rawDt;
-        if (st.revealIn <= 0) advance();
       }
+      // A revealed verdict just waits; the map keeps drawing underneath it.
 
       var revealing = st.phase === 'revealing' && st.current;
       var missed = revealing && st.chosen !== st.current.node;
@@ -5727,10 +5663,9 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
   var DMG_COMBO = 0.7;
   // Fraction of a question's reading window during which vitals hold steady.
   var GRACE_FRACTION = 0.85;
-  /* Correct answers move on by themselves after this, scaled by reading pace.
-     Wrong answers hold until the player continues - a deteriorating patient is
-     exactly the situation where you most need to read why you were wrong. */
-  var READ_RIGHT_MS = 2600;
+  /* No explanation is on a clock. A deteriorating patient is exactly the
+     situation where you most need to read the management reasoning, and the
+     crisis holds while you do. */
 
   function start(host, opts) {
     var o = opts || {};
@@ -5796,9 +5731,6 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       bestCombo: 0,
       frozen: true,
       grace: 0,
-      reading: 0,
-      readingTotal: 0,
-      holding: false,
       over: false,
       intro: 2.4,
       current: null,
@@ -5873,22 +5805,17 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       }
 
       panel.reveal(index);
-      beginReading(correct ? READ_RIGHT_MS * NG.pace.get().mult : null);
+      beginReading();
       refreshHud();
     }
 
-    function beginReading(ms) {
+    function beginReading() {
       st.frozen = true;
-      st.holding = ms == null;
-      st.reading = st.holding ? 0 : ms / 1000;
-      st.readingTotal = st.reading;
-      readBar.show(st.holding);
+      readBar.show();
     }
 
     function endReading() {
       if (!st.frozen) return;
-      st.holding = false;
-      st.reading = 0;
       readBar.hidden = true;
       if (st.vitals <= 0) return finish(false);
       if (st.crisis <= 0) return finish(true);
@@ -5956,12 +5883,6 @@ window.NG_DATA={"version":2,"meta":{"title":"ABPN Psychiatry Certification - Neu
       if (st.intro > 0) {
         st.intro -= rawDt;
         if (st.intro <= 0) nextStep();
-      }
-
-      if (!st.holding && st.reading > 0) {
-        st.reading -= rawDt;
-        readBar.set(st.reading / st.readingTotal);
-        if (st.reading <= 0) endReading();
       }
 
       if (!st.frozen && !st.over) {

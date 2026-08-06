@@ -14,10 +14,10 @@
 
   var RUN_LENGTH = 20;
   var MISSES_ALLOWED = 3;
-  /* A correct lock moves on by itself, scaled by reading pace. A wrong site or
-     a timeout holds until the player continues: that verdict names the region
-     it actually localises to, which is the entire point of the mode. */
-  var REVEAL_RIGHT = 2400;
+  /* No verdict is on a clock, right or wrong. It names the region the finding
+     actually localises to and what every other option would have been, which
+     is the entire point of the mode - and worth reading whether or not you
+     clicked the right site. */
 
   function start(host, opts) {
     var o = opts || {};
@@ -80,7 +80,6 @@
       current: null,
       timer: 0,
       budget: 0,
-      revealIn: 0,
       hover: null,
       chosen: null,
       over: false,
@@ -104,11 +103,10 @@
       return NG.pace.budgetMs(prepared, streakSqueeze, 5);
     }
 
-    /* Leave the verdict. Reached from the auto-advance after a correct lock,
-       from SPACE, and from the Continue button on a held verdict. */
+    /* Leave the verdict. Only ever reached from the player - SPACE or the
+       Continue button - because nothing dismisses it on a timer. */
     function advance() {
       if (st.phase !== 'revealing') return;
-      st.revealIn = 0;
       if (st.misses >= MISSES_ALLOWED) finish(false);
       else nextCase();
     }
@@ -174,7 +172,7 @@
           FX.float(stage, target.x, target.y - 64, 'PERFECT LOCK', FX.PALETTE.accent, 15, 42);
         }
         stage.kick(0.4);
-        st.revealIn = (REVEAL_RIGHT * NG.pace.get().mult) / 1000;
+
       } else {
         st.streak = 0;
         st.misses++;
@@ -185,13 +183,8 @@
         }
         FX.ring(stage, target.x, target.y, FX.PALETTE.warn, 170, 0.9, 3);
         stage.kick(0.9);
-        st.revealIn = null;
       }
 
-      // Out of lives: hold, so the last verdict can actually be read. Decided
-      // *before* the verdict renders, because that is what puts the Continue
-      // button on it.
-      if (st.misses >= MISSES_ALLOWED) st.revealIn = null;
       showVerdict(correct, nodeId);
       refreshHud();
     }
@@ -210,15 +203,13 @@
         verdict.appendChild(target);
       }
       NG.explain(verdict, st.current);
-      if (st.revealIn == null) {
-        var go = U.el('button', 'btn btn-primary btn-sm lesion-continue', 'Continue  (space)');
-        go.type = 'button';
-        go.addEventListener('click', function (evt) {
-          evt.preventDefault();
-          advance();
-        });
-        verdict.appendChild(go);
-      }
+      var go = U.el('button', 'btn btn-primary btn-sm lesion-continue', 'Continue  (space)');
+      go.type = 'button';
+      go.addEventListener('click', function (evt) {
+        evt.preventDefault();
+        advance();
+      });
+      verdict.appendChild(go);
       verdict.hidden = false;
     }
 
@@ -241,12 +232,8 @@
           }, 240);
         }
         if (st.timer <= 0) lock(null);
-      } else if (st.phase === 'revealing' && st.revealIn != null) {
-        // null holds the verdict until the player continues; the map keeps
-        // drawing underneath either way, so this must not skip the frame.
-        st.revealIn -= rawDt;
-        if (st.revealIn <= 0) advance();
       }
+      // A revealed verdict just waits; the map keeps drawing underneath it.
 
       var revealing = st.phase === 'revealing' && st.current;
       var missed = revealing && st.chosen !== st.current.node;

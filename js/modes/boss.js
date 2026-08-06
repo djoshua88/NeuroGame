@@ -24,10 +24,9 @@
   var DMG_COMBO = 0.7;
   // Fraction of a question's reading window during which vitals hold steady.
   var GRACE_FRACTION = 0.85;
-  /* Correct answers move on by themselves after this, scaled by reading pace.
-     Wrong answers hold until the player continues - a deteriorating patient is
-     exactly the situation where you most need to read why you were wrong. */
-  var READ_RIGHT_MS = 2600;
+  /* No explanation is on a clock. A deteriorating patient is exactly the
+     situation where you most need to read the management reasoning, and the
+     crisis holds while you do. */
 
   function start(host, opts) {
     var o = opts || {};
@@ -93,9 +92,6 @@
       bestCombo: 0,
       frozen: true,
       grace: 0,
-      reading: 0,
-      readingTotal: 0,
-      holding: false,
       over: false,
       intro: 2.4,
       current: null,
@@ -170,22 +166,17 @@
       }
 
       panel.reveal(index);
-      beginReading(correct ? READ_RIGHT_MS * NG.pace.get().mult : null);
+      beginReading();
       refreshHud();
     }
 
-    function beginReading(ms) {
+    function beginReading() {
       st.frozen = true;
-      st.holding = ms == null;
-      st.reading = st.holding ? 0 : ms / 1000;
-      st.readingTotal = st.reading;
-      readBar.show(st.holding);
+      readBar.show();
     }
 
     function endReading() {
       if (!st.frozen) return;
-      st.holding = false;
-      st.reading = 0;
       readBar.hidden = true;
       if (st.vitals <= 0) return finish(false);
       if (st.crisis <= 0) return finish(true);
@@ -253,12 +244,6 @@
       if (st.intro > 0) {
         st.intro -= rawDt;
         if (st.intro <= 0) nextStep();
-      }
-
-      if (!st.holding && st.reading > 0) {
-        st.reading -= rawDt;
-        readBar.set(st.reading / st.readingTotal);
-        if (st.reading <= 0) endReading();
       }
 
       if (!st.frozen && !st.over) {

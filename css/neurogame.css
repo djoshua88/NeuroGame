@@ -1232,43 +1232,17 @@ button { font: inherit; color: inherit; }
 
 .banner-boss .banner-main { color: var(--alarm); text-shadow: 0 0 16px var(--alarm-glow); }
 
-/* The control that appears under the stage while an explanation is up. It
-   carries a real button now: the countdown alone used to dismiss the
-   explanation before it could be read, and there was nothing to press.
+/* The control that appears under the stage while an explanation is up. It is
+   only a button: nothing takes the explanation away on a timer, so there is no
+   countdown left to draw.
 
-   Kept to a compact pill rather than a full-width strip, because a bar
-   stretched across the bottom of the stage lands exactly on the crash line and
-   reads as part of the playfield. */
+   Positioned clear of the crash line at stage.h - 46, so it never covers the
+   one piece of furniture that tells you how much room a case has left. */
 .readbar {
   position: absolute;
-  /* Clear of the crash line at stage.h - 46, so the control never sits on
-     top of the one piece of furniture that tells you how much room is left. */
   left: 50%; bottom: 58px;
   transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px 8px 14px;
-  border: 1px solid var(--rule);
-  border-radius: 9px;
-  background: rgba(3, 8, 7, 0.94);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
   pointer-events: none;
-}
-.readbar-track {
-  width: 120px; height: 4px;
-  border-radius: 2px;
-  background: #0d211b;
-  overflow: hidden;
-}
-/* Nothing is running out while it holds, so there is nothing to show. */
-.readbar.is-hold .readbar-track { display: none; }
-.readbar-fill {
-  height: 100%;
-  width: 0%;
-  background: var(--amber);
-  box-shadow: 0 0 8px var(--amber-glow);
-  transition: width 0.1s linear;
 }
 .readbar-btn { pointer-events: auto; }
 

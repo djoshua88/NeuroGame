@@ -28,10 +28,12 @@
   var SPAWN_GAP = 1.7; // seconds between arrivals
   var WAVE_EVERY = 6; // stabilisations per wave
   var CODE_NEURO_TIME = 7;
-  /* How long a *correct* answer's explanation stays up before the run moves
-     on by itself, scaled by the reading pace. Wrong answers and timeouts do
-     not auto-advance at all - see H.readBar. */
-  var READ_RIGHT_MS = 2600;
+  /* No explanation is on a clock, right or wrong: the run freezes on the
+     reveal and waits for you. Correct answers used to slide past after a
+     couple of seconds on the theory that you already knew it, but the
+     discriminations for the wrong options are worth reading whether or not
+     you picked the key - and having one kind of answer behave differently is
+     its own small friction. */
   // A queued case drifts no further than this fraction of the way down, so it
   // can never reach the crash line before you have been able to read it.
   var HOLD_FRACTION = 0.5;
@@ -123,9 +125,6 @@
       seq: 0,
       focus: null,
       frozen: false,
-      reading: 0,
-      readingTotal: 0,
-      holding: false,
       spawnIn: 0.35,
       over: false,
       startedAt: performance.now(),
@@ -272,26 +271,20 @@
       }
 
       panel.reveal(index);
-      beginReading(correct ? READ_RIGHT_MS * NG.pace.get().mult : null);
+      beginReading();
       pod.answered = true;
       pod.correct = correct;
       refreshHud();
     }
 
-    /* ms = null holds the explanation until the player continues. */
-    function beginReading(ms) {
+    function beginReading() {
       st.frozen = true;
-      st.holding = ms == null;
-      st.reading = st.holding ? 0 : ms / 1000;
-      st.readingTotal = st.reading;
-      readBar.show(st.holding);
+      readBar.show();
     }
 
     function endReading() {
       if (!st.frozen) return;
       st.frozen = false;
-      st.holding = false;
-      st.reading = 0;
       readBar.hidden = true;
       var pod = st.focus;
       if (pod && pod.answered) {
@@ -333,7 +326,7 @@
         pod.answered = true;
         st.focus = null;
         panel.timeoutReveal();
-        beginReading(null);
+        beginReading();
       }
     }
 
@@ -399,12 +392,6 @@
         ctx.fillRect(0, 0, stage.w, stage.h);
         ctx.restore();
         refreshHud();
-      }
-
-      if (!st.holding && st.reading > 0) {
-        st.reading -= rawDt;
-        readBar.set(st.reading / st.readingTotal);
-        if (st.reading <= 0) endReading();
       }
 
       if (!st.frozen && !st.over) {
